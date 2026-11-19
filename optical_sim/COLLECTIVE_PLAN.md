@@ -1,0 +1,337 @@
+# Collective effects of metasurface particles: plan
+
+Status 2026-11-17: Batch 1 (base grid) running. Queued after it, in this order and detached
+(`results/collective_b1/queue.log`): `--grid rt` (finer R_T), `--grid lin` (Batch 2a/2b),
+`--grid rot` (Batch 2c), `--grid tri` (triangles), then `analysis.py` on both folders.
+Answers from the experiment side are in section 7, first results in section 8.
+
+## 1. What our particles look like as active matter
+
+Numbers from the code defaults (`trajectory.DEFAULT_RESISTANCE_BODY`, kT at 300 K)
+and the fitted designs in `results/*/metadata.json` (power = 3, i.e. 30 uW):
+
+| Quantity | Value | Consequence |
+|---|---|---|
+| Rotational diffusion D_r = kT/gamma_r | 5e-4 1/s, tau_r ~ 1900 s | Thermal noise barely turns the particles |
+| Persistence length v/D_r | 2-15 mm | Far larger than the 200 um light field and the sim box |
+| Translational diffusion D_t | 0.009 um^2/s | Negligible next to v ~ 1-8 um/s |
+| Collision torque ~ F * l/2 | ~6e-18 N m | Much larger than the linear-pol restoring torque of design 1 (~4e-19 N m) |
+
+So the system is **effectively noise-free (Pe -> infinity)**. Collisions are the only
+thing that randomizes orientations. That matters a lot: the relevant literature is the
+zero-noise / athermal regime, where absorbing states and hyperuniformity appear.
+
+### The torque under linear polarization fixes the motion type
+
+Every fitted torque `A cos^2 a + B sin^2 a + C sin a cos a` (a = phi_pol - theta) can be
+written as
+
+    tau(a) = tau0 + tau2 * cos(2a - delta),   tau0 = (A+B)/2,   tau2 = sqrt(((A-B)/2)^2 + (C/2)^2)
+
+The single number **kappa = |tau0| / tau2** decides the motion type (an Adler / phase-locking transition):
+
+* kappa < 1: the orientation locks. The particle drives straight (design 1).
+* kappa > 1: the particle keeps rotating at a non-uniform rate, giving circles or ellipses under linear pol (panels a, d).
+* tau2 = 0: uniform rotation, the same as circular polarization.
+
+> **Excluded (2026-11-18):** the d4_ga values are not real or tested and must not be used. They stay listed here only as a record.
+
+| Design (30 uW) | tau0 [pN nm] | tau2 [pN nm] | kappa | Type under linear pol |
+|---|---:|---:|---:|---|
+| d1_res60 | 0 | 367 | 0.00 | locked, straight |
+| d4_ga_res72 | -1507 | 1879 | 0.80 | locked, close to threshold |
+| d2_res60 | -2905 | 1597 | 1.82 | rotating, non-uniform |
+| d4_res60 | 2620 | 1364 | 1.92 | rotating, non-uniform |
+| d3_res60 | -7966 | 0 | inf | pure spinner (no force) |
+
+**Key point for linear pol:** the drive repeats every pi in the angle, because linear
+polarization is unchanged by a 180 degree rotation. Every locked design therefore has
+**two stable headings, 180 degrees apart**, and a random start splits the particles into
+two counter-propagating populations. That is the textbook setup for **lane formation
+and jamming** (oppositely driven mixtures). Euglena in linearly polarized light show the
+same nematic, zero-mean-velocity state (Yang et al., PRL 126, 058001, 2021).
+
+A second dimensionless number for locked designs is the alignment strength
+**Lambda = tau2 / (F l/2)**, the restoring torque relative to the collision torque.
+Design 1 gives about 0.02 (collisions win easily), d2 about 0.16 and d4_ga about 0.7.
+
+## 2. Which collective effects to expect (literature)
+
+| Drive class | Expected effects | References |
+|---|---|---|
+| Circle swimmers (circular pol, or kappa > 1) | Zero noise: absorbing-active transition. At low phi / small R_T every particle finds its own collision-free circle (absorbing state); above it, a strongly hyperuniform active fluid. Chirality suppresses MIPS or breaks it into dynamic clusters. With alignment: rotating, phase-synchronized micro-flocks of size ~ R_T. | Lei, Ciamarra, Ni, Sci. Adv. 2019; Ma & Ni, JCP 2022; Bickmann et al., JCP 2022; Liebchen & Levis, PRL 2017; Levis & Liebchen, JPCM 2018 |
+| Straight movers, field-locked (kappa < 1) | Two counter-streaming populations: lanes, jammed head-on clusters, oscillating or turbulence-like states | Ikeda, Wada, Hayakawa (arXiv 1206.4473); Yu & Jack (arXiv 2305.05990); Reichhardt, Soft Matter 2018 |
+| Unaligned straight movers (reference) | MIPS. Squares and apex-first triangles cluster more than disks; squares show cluster break-up and re-forming oscillations. | Prymidis et al., Soft Matter 2016; Ilse, Holm, de Graaf, JCP 2016; Moran et al., Soft Matter 2022 |
+| Spinners (d3) | Rotating crystals; cw/ccw mixtures demix | Nguyen, Klotsa, Engel, Glotzer, PRL 2014 |
+| Any chiral class in a wall | Edge currents along the boundary, wall accumulation | arXiv 2603.18159 and refs therein |
+
+I found **no published study of collective behaviour of metasurface metavehicles**
+(Andren et al., Nat. Nanotech. 2021 covers single particles only), so this would be new.
+
+Possible selling points:
+1. **Shape as the alignment interaction.** Our contacts are frictionless, so disks never
+   exchange torque. Any orientational coupling therefore comes from shape alone. If squares
+   or triangles form rotating micro-flocks, that is the Liebchen-Levis phenomenology
+   without an explicit alignment rule.
+2. **One knob, kappa, set by metasurface design, switches** between the lane/jam physics
+   (kappa < 1) and the chiral absorbing/hyperuniform physics (kappa > 1).
+
+## 3. Particles to simulate
+
+* **Shape:** squares as the main case, because the experimental particles are squares.
+  Disks are the control: no torque transfer, and they let us check the code against the
+  chiral-ABP literature. Triangles (tip first) come second.
+* **Drives:** use clean synthetic drives in the dimensionless parameters, then plot the
+  real designs as markers on the resulting diagrams:
+  * Circle swimmer: `make_drive(F_body=(F, 0), tau)` with radius R_T = F gamma_r / (gamma_t tau).
+    The images show R_T of about 5-20 um, so scan R_T/l = 0.5 ... 8 plus infinity.
+  * Locked straight mover: `make_active_optical_drive(FX=[F,F,0], FY=0, TZ=[tau0+tau2, tau0-tau2, 0])`,
+    which gives a constant propulsion and a pure (tau0, tau2) torque.
+  * Spinners: later. Real spinner experiments are dominated by hydrodynamics, which the
+    simulation does not include.
+* **Speed:** F = 1.135 pN (v = 2.4 um/s, the `run.py` default) and dt = 0.4 ms. Because
+  Pe is effectively infinite, v only sets the time unit; the dimensionless parameters
+  carry the physics.
+
+## 4. Boundaries: periodic -> wall -> light field
+
+1. **Periodic first.** A phase diagram describes bulk states, and with mm-scale
+   persistence a wall dominates everything: straight movers just pile up against it.
+   Periodic boundaries give the clean (phi, R_T) and (phi, kappa, Lambda) diagrams.
+2. **Hard circular wall second** (`make_circular_wall`, already in place). Run the
+   interesting states at the experimental size R = 200 um, with the same N as the periodic runs. This shows
+   which states survive confinement and which new ones appear (edge currents, wall
+   crescents). A wall is also something the experiment could build (microwell, SU-8).
+3. **Light field last**, as an "experiment twin" for 2-3 selected states. This needs a
+   small code change: multiply the drive in `drive_fn(body, light)` by a profile
+   I(|r - c|) (top hat or Gaussian, ~200 um). Particles that leave the beam stop for good
+   (D_t is tiny). Straight movers will therefore drain to the beam edge in about 80 s,
+   while circle swimmers with 2 R_T << 200 um stay inside. **For the experiment as it
+   stands, the chiral designs are the realistic route to collective effects;** straight
+   movers need a wall.
+
+## 5. Observables (new `analysis.py`)
+
+* Polar order P = |<e^{i theta}>| and nematic order S = |<e^{2i theta}>|; local polar order in a radius of ~R_T (micro-flocks)
+* Contact-cluster size distribution and largest-cluster fraction (MIPS / jamming)
+* Fraction of particles in contact ("active" fraction): the order parameter of the absorbing transition
+* Structure factor S(k -> 0) and number variance vs window size (hyperuniformity)
+* Lane order parameter (fraction of particles whose neighbours in a strip along the drive move the same way) and mean speed / v0 (jamming)
+* With a wall: radial density profile and azimuthal velocity v_phi(r) (edge current)
+* Every phase point gets a non-interacting control run (`make_interaction(..., interacting=False)`), which separates collective effects from single-particle ones
+
+## 5b. Rotating linear polarization: a knob the experiment already has
+
+> **Excluded (2026-11-18):** ignore every d4_ga entry in this section. The rotating-polarization runs use a chosen alignment torque (Lambda = 1), not a fitted design. See `force_provenance` in each run's metadata.json.
+
+Rotating the linear polarization at rate Omega changes the orientation dynamics to
+
+    d(alpha)/dt = Omega - tau(alpha)/gamma_r,     alpha = phi_pol(t) - theta
+
+so the effective Adler ratio becomes **kappa_eff = |tau0 - gamma_r Omega| / tau2**. Any design with
+tau2 != 0 is **entrained** (it rotates with the polarization) when
+
+    (tau0 - tau2)/gamma_r  <  Omega  <  (tau0 + tau2)/gamma_r
+
+An entrained particle drives a circle of radius ~ v/|Omega|, and **all particles turn in phase**
+(two populations, pi apart). Circular pol gives circles with *random* phases instead. Comparing
+the two (same R_T, phase-locked vs phase-random) is a clean experiment, and it scans kappa
+continuously without fabricating new designs.
+
+| Design | Entrainment window Omega [rad/s] | Circle radius range [um] |
+|---|---|---|
+| d1_res60 | -0.046 ... 0.046 | >= 173 (about the field size) |
+| d4_ga_res72 | -0.42 ... 0.046 | 2.8 ... 25 (and larger towards Omega = 0) |
+| d2_res60 | -0.56 ... -0.16 | 7 ... 25 |
+| d4_res60 | 0.16 ... 0.50 | 2 ... 7 |
+
+(speeds are rough: the locked heading alpha* sets the actual force.) Design 1 is too weakly
+locked to make circles that fit in the field. **d4_ga is the most flexible design**: it goes
+from straight lines to entrained circles of any radius, all with the same particle.
+
+Simulation needs one small addition: the polarization angle as a time series. Plan: the
+`light` input carries rows (intensity, phi_pol), updated every sample (1 s). The phase step
+per sample, Omega * 1 s <= 0.5 rad at the fastest, is small next to the locking time. The
+rate should be kept below ~0.2 rad/s, or the sample interval shortened.
+
+## 6. First runs
+
+Geometry: **R_eq = 200 um** (the light-field radius). The periodic box has the same area
+(L = 354 um), so a given phi has the same N in all three geometries:
+phi 0.1 / 0.25 / 0.4 / 0.6 -> N = 126 / 314 / 503 / 754.
+T = 1500 s, sample every 1 s, dt = 0.4 ms, one seed, float32 on the GPU.
+
+**Batch 1: chirality x density (circular pol), the main diagram -- launched**
+* shape: square, disk
+* phi: 0.1, 0.25, 0.4, 0.6
+* R_T: 5, 20, 80 um, infinity
+* 32 runs; results in `results/collective_b1/`
+
+**Batch 2: linear pol, squares**
+* 2a, static polarization, locked: kappa = 0, Lambda in {0.02, 0.2, 1}, phi in {0.1, 0.25, 0.4, 0.6}: 12 runs
+* 2b, crossing the Adler threshold: phi = 0.25, Lambda = 0.2, kappa in {0.5, 0.8, 0.95, 1.2, 1.5, 2}: 6 runs
+* 2c, rotating polarization with d4_ga: Omega inside the entrainment window (R ~ 5, 20, 80 um) at phi 0.25 / 0.4,
+  directly compared with Batch 1 squares at the same R_T (phase-locked vs phase-random)
+
+**Then:** refine the grid near the boundaries we find; add 3 seeds there; add triangles;
+move 3-4 representative states to the wall (Batch 3) and the light field (Batch 4).
+
+## 7. Answers from the experiment side (2026-11-17)
+
+1. The light field has a radius of about 200 um. That is the geometry used above, giving about 500 particles at phi = 0.4. The beam profile (top hat or Gaussian) is still open; it only matters for Batch 4.
+2. As many particles as fit, so high phi (0.6 and above) is reachable.
+3. Rotational noise and particle-to-particle spread are unknown for now. Later: one robustness
+   batch with extra rotational noise and a ~10% spread in F and tau (needs per-particle drive arrays).
+4. A wall is possible in principle but has not been built. **Polarization can be rotated easily**, see 5b.
+5. The force fits are for squares only. Disks and triangles therefore get the square's drive,
+   which is a model assumption.
+6. No hydrodynamics, friction or optical cross-talk: accepted for this model.
+
+## 9. Next: turning-radius state diagram of squares (proposed 2026-11-18)
+
+Goal: a state diagram of area fraction against turning radius for squares under circular
+polarization, because the turning radius can be set through the metasurface. Alignment-torque
+results are parked in `COLLECTIVE_FINDINGS.md`.
+
+Status 2026-11-18: stage A is finished (`results/collective_b3`). Stage B (chosen force of
+1.135 pN) finished the same day: 36 runs in `results/collective_b4` (`sweep_collective.py --grid
+radius_map`, 3 workers, 5.1 h). Stages A2, C and D have not been launched. Section 10 replaces
+the order of the remaining stages.
+
+Stage B covers radii beyond the fitted designs. The propelling designs have R_T = 3.4-11.4 um and
+|tau| = 1708-4175 pN nm. In stage B, R_T = 5-10 um needs tau = 1932-3864 pN nm, inside that range.
+R_T = 12.5-80 um needs 1546-241 pN nm, so those columns are an extrapolation.
+
+| Stage | Runs | Purpose | Estimated GPU time |
+|---|---:|---|---:|
+| A. Fitted designs | 8 | d1 and d2 with their own circular-polarization force and torque at phi = 0.10, 0.25, 0.40, 0.60. Compare with the reference-force runs at a similar radius | 1.5 h |
+| A2. Fitted designs, linear polarization | 16 | d1, d2, d5 and d6 with their fitted angle-dependent force and torque at phi = 0.10, 0.25, 0.40, 0.60. No chosen torque is involved | 3 h |
+| B. Complete the grid | 36 | R_T = 5, 7.5, 10, 12.5, 15, 20, 40, 80 um and phi = 0.10, 0.175, 0.25, 0.325, 0.40, 0.50, 0.60 (56 conditions, 20 exist) | 6.6 h |
+| C. Repeat seeds | about 40 | Two more seeds for about 20 conditions near state boundaries | 7 h |
+| D. System size | about 4 | Box with 4 times the area at representative conditions | to be measured |
+
+Stage A decides whether stage B may use the reference force. Fitted inputs at 30 uW, from
+`results/20260630-*_circular_30uW/metadata.json`:
+
+| Design | Fx [pN] | Fy [pN] | tau [pN nm] | R_T [um] |
+|---|---:|---:|---:|---:|
+| d1 | 2.518 | 0.132 | -3779 | 11.4 |
+| d2 | 1.255 | 0.206 | -4175 | 5.2 |
+
+Motion of the fitted designs under static linear polarization at 30 uW, from the fitted
+coefficients and confirmed with `results/publication_trajectories` (rotation period within 6 %):
+
+| Design | Motion | Rotation period [s] | Effective radius [um] | Speed range [um/s] | Heading order S |
+|---|---|---:|---:|---|---:|
+| d1 | straight line | none | none | 7.9 | locked |
+| d2 | closed loop | 20.7 | 7.4 | 1.2-4.1 | 0.30 |
+| d5 | closed loop | 30.1 | 4.7 | 0.5-2.0 | 0.34 |
+| d6 | closed loop | 25.3 | 14.1 | 2.0-6.1 | 0.28 |
+
+Effective radius = loop length / 2 pi. These particles turn at a non-uniform rate and share a
+preferred heading (S > 0), so they need their own runs and cannot be read off the
+circular-polarization diagram.
+
+## 10. Plan for a theory paper (proposed 2026-11-19)
+
+Working title: *Shape and turning radius set the collective states of light-driven metasurface
+particles.* Each claim below needs its own evidence. GPU times assume 3 workers and about 8.5 min
+per run at the current box size (stage B average). Larger systems are slower by an amount not
+measured yet.
+
+| Claim | Status |
+|---|---|
+| C1. The turning radius, set by the metasurface, switches squares between an even fluid, head-on arrest and clusters. The switch lies near R_T = 10 um, about one particle size. d1 and d2 sit on opposite sides | One seed per point (56 runs + 8 fitted) |
+| C2. The particle shape decides which states exist: arrest needs flat faces (no disk run arrests), disks form heading-sorted patches, triangles cluster most | 40 runs, sparse grid, square force assumed |
+| C3. Confinement: how large a wall must be before the bulk states appear, and how R_T controls piling up at the wall | Not simulated |
+| C4 (optional). Polarization control with the fitted designs: linear polarization (d1 straight, d2, d5, d6 looping) and rotating polarization | Only with a chosen alignment torque so far (parked) |
+
+**Phase 1: make C1 solid (needed for any paper).**
+* Two more seeds for the 14 borderline points of the squares map: 28 runs, about 4 h.
+* System size: 4 times the area at one point per state (uniform, arrest, clusters, giant
+  cluster): 4 runs, time to be measured.
+* Analysis without new runs: largest cluster and stopped fraction against R_T at fixed phi;
+  the switch radius compared with the ratio of turning torque to contact torque; arrest from the
+  head-on pair statistics.
+* Decision point: the switch near 10 um and the arrest region must survive the extra seeds and
+  the larger box.
+
+**Phase 2: walls (C3), squares only.**
+* Circular hard wall of radius R_w = 50, 100, 200 and 400 um. R_w = 200 um has the same particle
+  number as the periodic map, so the two compare directly.
+* R_T = 5, 10, 20 um and no torque (straight motion), phi = 0.25 and 0.40: 32 runs. The 400 um
+  runs have 4 times the particles, so this phase may take 6-10 h (not measured).
+* Measure the fraction of particles at the wall, the state away from the wall compared with the
+  periodic map, and the R_w / R_T at which they agree.
+* Needs: a wall option in `sweep_collective.py` (the wall exists in `spheropolygon` and
+  `run.py`).
+* Experimentally the field is a light spot without a wall: particles that leave it stop. The
+  drive cannot vary in space yet (`swarm.py`), so a light-spot boundary needs new code.
+
+**Phase 3: shapes (C2).**
+* Fill disks and triangles to the same grid as the squares map at phi = 0.10, 0.25, 0.40,
+  0.60 and R_T = 5-80 um: 12 disk runs and 20 triangle runs, about 4.5 h.
+* Without fitted forces for these shapes, the runs keep the square's force and torque. This
+  isolates the effect of the contact geometry, and must be stated as such.
+* Seeds for borderline points afterwards.
+
+**Phase 4 (optional, or a second paper): polarization with fitted designs (C4).**
+* Linear polarization: d1, d2, d5, d6 at 4 phi (16 runs). Rotating polarization at the
+  locking rate: d2, d5, d6 at 4 phi (12 runs). About 4 h.
+* Their fitted alignment strengths (Lambda about 0.1-0.4) are weaker than the Lambda = 1 of
+  the parked runs, so the synchronized circling may or may not survive.
+
+**Order and reasons.** Phase 1 first, because every other claim builds on the squares map.
+Phase 2 next: it uses only the fitted square forces and answers what an experiment in a finite
+field would show. Phase 3 needs a decision on the forces of other shapes. Phase 4 adds a second
+control parameter, so it is kept separate.
+
+**Known limits to state in the paper.** Dry model (no hydrodynamics, no surface friction, no
+optical coupling between particles), one force value for the radius map, and drag coefficients
+taken from the code.
+
+## Sources
+
+* Lei, Ciamarra, Ni, Sci. Adv. 5, eaau7423 (2019): https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6357732/
+* Ma & Ni, JCP 156, 021102 (2022): https://arxiv.org/pdf/2104.11657
+* Bickmann et al., JCP 156, 194904 (2022): https://arxiv.org/abs/2010.05262v1
+* Liebchen & Levis, PRL 119, 058002 (2017): https://arxiv.org/pdf/1701.00091
+* Levis & Liebchen, JPCM (2018): https://arxiv.org/pdf/1710.05824
+* Ikeda, Wada, Hayakawa: https://arxiv.org/pdf/1206.4473
+* Yu & Jack: https://arxiv.org/abs/2305.05990v2
+* Reichhardt, Soft Matter 14, 490 (2018): https://cnls.lanl.gov/~olson/Papers/granularlaning.html
+* Ilse, Holm, de Graaf (triangles): https://arxiv.org/pdf/1606.00223
+* Prymidis et al. (squares), Soft Matter 2016: https://pubs.rsc.org/en/content/articlehtml/2016/sm/c6sm00347h
+* Moran et al. (polygons), Soft Matter 2022: https://pubs.rsc.org/en/content/getauthorversionpdf/D0SM00913J
+* Nguyen, Klotsa, Engel, Glotzer, PRL 2014: https://www.arxiv.org/abs/1308.2219
+* Edge currents in chiral active liquids: https://arxiv.org/html/2603.18159v1
+* Andren et al., Nat. Nanotech. 2021: https://research.chalmers.se/en/publication/525221
+* Euglena in polarized light, PRL 126, 058001 (2021): https://ar5iv.labs.arxiv.org/html/2102.03543
+
+## 8. First results: squares, circular pol (Batch 1, 2026-11-17)
+
+Second-half averages, periodic, R_eq = 200 um, one seed.
+
+* **The circle radius switches squares between two states.** At R_T = 5 um the density is
+  more uniform than random (S(k->0) ~ 0.3, variance/mean ~ 0.35-0.4 for phi >= 0.25), with no
+  large clusters below phi = 0.6. At R_T >= 20 um the squares cluster strongly at every phi,
+  even 0.1. The largest cluster swings back and forth (break-up and re-forming, as reported for
+  active squares) and the speed drops to 0.3-0.5 v0. R_T = 20 um, 80 um and straight look
+  almost the same, so the switch lies between 5 and 20 um. That is the range of the measured
+  circular-pol circles.
+* **Contacts block rotation.** Isolated squares turn at exactly the set rate; squares in
+  contact turn ~3.5x slower (R_T = 20 um, phi = 0.1: omega 0.034 vs 0.121 rad/s). Flat faces
+  pressed together resist rotation, so a stuck square cannot turn its way out of a cluster.
+  Likely mechanism of the switch: the chiral torque tau = F gamma_r/(gamma_t R_T) has to compete
+  with the contact torque ~ F l/2. Their ratio, 2 gamma_r/(gamma_t R_T l) ~ 3.4 um / R_T, is
+  0.68 at R_T = 5 um and 0.17 at 20 um. The `rt` grid tests this.
+* **Shape-induced alignment.** Touching squares lock face to face (<cos 4 dtheta> ~ 0.75), and for
+  R_T >= 20 um 22-31% of touching pairs head the same way within 15 deg (8% random). Global
+  polar order stays < 0.1. Disks keep their initial polar order exactly (0.123), as expected
+  for frictionless disks.
+* **Open:** whether aligned patches move or rotate together (micro-flocks); anti-aligned
+  touching pairs at R_T = 5 um, phi = 0.25 (<cos dtheta> = -0.66), to be checked in the movie.
+* **Assessment:** this is a genuine collective-state diagram but is close to known results
+  (chirality suppresses MIPS). The stronger story is polarization as the switch: lanes
+  (linear), uniform or clustering (circular), synchronized circling (rotating). Hence the
+  lin/rot grids are queued before the triangles.

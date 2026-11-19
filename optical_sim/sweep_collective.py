@@ -1,0 +1,252 @@
+"""Sweeps of COLLECTIVE_PLAN.md: periodic box with the area of the light field.
+
+All grids share the physics settings below (R_EQ = 200 um, F = 1.135 pN,
+dt = 0.4 ms, 1500 s). Three kinds of drive:
+
+``circle``   circular polarization: constant body force F and torque tau, circle
+             radius R_T = F gamma_r / (gamma_t tau); R_T = inf means tau = 0.
+``linear``   static linear polarization along x: propulsion F (independent of
+             the angle) and torque tau(a) = tau0 + tau2 sin(2a), a = phi_pol - theta,
+             i.e. TZ = [tau0, tau0, 2 tau2]. With tau0 = 0 the headings lock at
+             theta = 0 and pi: two counter-propagating populations along x.
+             Lambda = tau2 / (F l/2) (restoring vs collision torque),
+             kappa = tau0 / tau2 (> 1: the particles keep rotating).
+``rotating`` the same particles under a linear polarization rotating at Omega:
+             entrained particles circle in phase with radius R = v / Omega.
+             The angle is updated every sample, so T_SAMPLE is 0.2 s there.
+``fitted_circular`` circular polarization with the fitted force and torque of a design at
+             30 uW, read from results/20260630-*_circular_30uW/metadata.json.
+
+Resumable: a run whose label already has a folder with trajectory.npz in its
+output folder is skipped, so a grid can be restarted after a crash.
+
+    python sweep_collective.py                # base grid: circle swimmers (Batch 1)
+    python sweep_collective.py --grid rt      # finer R_T between 5 and 20 um
+    python sweep_collective.py --grid tri     # triangles on the base grid
+    python sweep_collective.py --grid lin     # Batch 2a/2b: static linear pol
+    python sweep_collective.py --grid rot     # Batch 2c: rotating linear pol
+    python sweep_collective.py --grid design_circ  # fitted d1 and d2, circular pol
+    python sweep_collective.py --grid radius_map   # squares: rest of the R_T-phi map
+    python sweep_collective.py --grid phase1       # squares: extra seeds and a 4x box
+    python sweep_collective.py --grid lin --dry   # list the runs only
+
+``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
+Give each process its share of the GPU memory with XLA_PYTHON_CLIENT_MEM_FRACTION.
+"""
+import os
+# GPU in float32 unless set otherwise; must come before anything imports jax
+os.environ.setdefault("JAX_PLATFORMS", "cuda,cpu")
+os.environ.setdefault("OPTSIM_X64", "0")
+
+import json
+import sys
+import traceback
+
+import numpy as np
+
+import spheropolygon as S
+from force_provenance import describe_run
+from render_swarm import make_video
+from runs import RESULTS_DIR, save_run
+from swarm import (make_active_optical_drive, make_drive, make_polarized_drive,
+                   make_runner)
+from trajectory import DEFAULT_RESISTANCE_BODY
+
+# --- physics ---------------------------------------------------------------
+R_EQ = 200e-6                    # light-field radius [m]; box has the same area
+F = 1.135e-12                    # propulsion force [N] -> v = 2.4 um/s
+G = DEFAULT_RESISTANCE_BODY
+GAMMA_T, GAMMA_R = float(G[0, 0]), float(G[2, 2])
+V0 = F / GAMMA_T
+TAU_COLL = F * S.SIDE / 2        # collision torque scale [N m], for Lambda
+HEADING = "tip"                  # triangles only
+
+# --- time ------------------------------------------------------------------
+T_TOTAL = 1500.0                 # simulated time [s]
+DT = 4e-4                        # time step [s]
+SEED = 0
+
+FPS = 24
+TARGET_FRAMES = 300
+
+
+# --- grids -------------------------------------------------------------------
+def circle(kind, phi, rt_um, seed=SEED, area=1):
+    """area: box area in units of the light-field area (4 -> twice the side)."""
+    rt = "inf" if np.isinf(rt_um) else f"{rt_um:g}"
+    phi_s = f"{phi:.2f}" if round(phi, 2) == phi else f"{phi:.3f}"   # 0.175 stays 0.175
+    label = f"{kind}_phi{phi_s}_RT{rt}" + (f"_s{seed}" if seed != SEED else "") \
+        + (f"_A{area:g}" if area != 1 else "")
+    return {"kind": kind, "phi": phi, "drive": "circle", "R_T_um": rt_um, "seed": seed,
+            "area": area, "label": label}
+
+
+def linear(phi, lam, kappa, kind="square"):
+    return {"kind": kind, "phi": phi, "drive": "linear", "Lambda": lam, "kappa": kappa,
+            "label": f"{kind}_phi{phi:.2f}_lin_L{lam:g}_k{kappa:g}"}
+
+
+def rotating(phi, lam, r_um, kind="square"):
+    return {"kind": kind, "phi": phi, "drive": "rotating", "Lambda": lam, "kappa": 0.0,
+            "R_T_um": r_um, "label": f"{kind}_phi{phi:.2f}_rot_L{lam:g}_R{r_um:g}"}
+
+
+def fitted_circular(phi, design, kind="square"):
+    return {"kind": kind, "phi": phi, "drive": "fitted_circular", "design": design,
+            "label": f"{kind}_phi{phi:.2f}_{design}_circ"}
+
+
+# fitted circular-polarization runs at 30 uW of the designs
+CIRCULAR_FITS = {"d1": "20260630-112250_desing1_res60_circular_30uW",
+                 "d2": "20260630-111444_desing2_res60_circular_30uW"}
+
+PHIS = [0.1, 0.25, 0.4, 0.6]
+GRIDS = {
+    "base": ("collective_b1", "b1",
+             [circle(k, p, rt) for k in ["square", "disk"] for p in PHIS
+              for rt in [5.0, 20.0, 80.0, np.inf]]),
+    # the clustering switch of squares lies between R_T = 5 and 20 um
+    "rt": ("collective_b1", "b1",
+           [circle(k, p, rt) for k in ["square", "disk"] for p in [0.25, 0.4]
+            for rt in [7.5, 10.0, 12.5, 15.0]]),
+    "tri": ("collective_b1", "b1",
+            [circle("triangle", p, rt) for p in PHIS for rt in [5.0, 20.0, 80.0, np.inf]]),
+    # 2a: locked counter-propagating squares; 2b: across the Adler threshold
+    "lin": ("collective_b2", "b2",
+            [linear(p, lam, 0.0) for lam in [0.02, 0.2, 1.0] for p in PHIS]
+            + [linear(0.25, 0.2, k) for k in [0.5, 0.8, 0.95, 1.2, 1.5, 2.0]]),
+    # 2c: entrained (phase-locked) circling, same R as the circular-pol squares;
+    # Lambda = 1 keeps kappa_eff = gamma_r Omega / tau2 <= 0.7 even at R = 5 um
+    "rot": ("collective_b2", "b2",
+            [rotating(p, 1.0, r) for p in PHIS for r in [5.0, 20.0, 80.0]]),
+    # stage A of COLLECTIVE_PLAN.md section 9: the fitted designs themselves
+    "design_circ": ("collective_b3", "b3",
+                    [fitted_circular(p, d) for d in ["d1", "d2"] for p in PHIS]),
+}
+# stage B of COLLECTIVE_PLAN.md section 9: the R_T-phi map of squares with the chosen force.
+# Conditions that already exist in collective_b1 are not repeated.
+_EXISTING = {pt["label"] for g in ("base", "rt") for pt in GRIDS[g][2]}
+GRIDS["radius_map"] = ("collective_b4", "b4",
+                       [pt for p in [0.1, 0.175, 0.25, 0.325, 0.4, 0.5, 0.6]
+                        for rt in [5.0, 7.5, 10.0, 12.5, 15.0, 20.0, 40.0, 80.0]
+                        if (pt := circle("square", p, rt))["label"] not in _EXISTING])
+# phase 1 of COLLECTIVE_PLAN.md section 10: seeds 1 and 2 for the 14 borderline points of the
+# squares map (state_table.csv, 2026-11-19), and a box with 4 times the area at one clear point
+# per state (uniform, arrest, clusters, giant cluster). The large boxes come first, so that
+# their speed is known early.
+BORDERLINE = [(0.175, 12.5), (0.25, 10.0), (0.325, 5.0), (0.325, 7.5), (0.325, 10.0),
+              (0.325, 80.0), (0.4, 10.0), (0.4, 20.0), (0.4, 80.0), (0.5, 10.0), (0.5, 12.5),
+              (0.5, 15.0), (0.6, 10.0), (0.6, 12.5)]
+SIZE_CHECK = [(0.4, 5.0), (0.175, 7.5), (0.25, 20.0), (0.6, 20.0)]
+_big = [circle("square", p, rt, area=4) for p, rt in SIZE_CHECK]
+GRIDS["phase1"] = ("collective_b5", "b5",
+                   _big[:3] + [circle("square", p, rt, seed=s) for s in (1, 2)
+                               for p, rt in BORDERLINE] + _big[3:])
+
+
+def done(out_dir, prefix, label):
+    return any((d / "trajectory.npz").exists()
+               for d in out_dir.glob(f"{prefix}_*_{label}"))
+
+
+def drive_of(pt):
+    """-> (drive_fn, light series, T_SAMPLE, metadata of the drive)."""
+    if pt["drive"] == "fitted_circular":
+        source = CIRCULAR_FITS[pt["design"]]
+        fit = json.loads((RESULTS_DIR / source / "metadata.json").read_text())["force"]
+        fx, fy, tau = float(fit["Fx"]), float(fit["Fy"]), float(fit["tau"])
+        force = float(np.hypot(fx, fy))
+        n = int(round(T_TOTAL / 1.0))
+        return (make_drive(F_body=(fx, fy), tau=tau), np.ones(n), 1.0,
+                {"design": pt["design"], "design_source": f"results/{source}/metadata.json",
+                 "F_N": force, "F_body_N": [fx, fy], "tau_Nm": tau,
+                 "R_T_m": force * GAMMA_R / (GAMMA_T * abs(tau))})
+
+    if pt["drive"] == "circle":
+        rt = pt["R_T_um"]
+        tau = 0.0 if np.isinf(rt) else F * GAMMA_R / (GAMMA_T * rt * 1e-6)
+        n = int(round(T_TOTAL / 1.0))
+        return (make_drive(F_body=(F, 0.0), tau=tau), np.ones(n), 1.0,
+                {"R_T_m": rt * 1e-6, "tau_Nm": tau})
+
+    tau2 = pt["Lambda"] * TAU_COLL                       # [N m]
+    tau0 = pt["kappa"] * tau2
+    FX = [F * 1e12, F * 1e12, 0.0]                       # pN
+    FY = [0.0, 0.0, 0.0]
+    TZ = [tau0 * 1e21, tau0 * 1e21, 2 * tau2 * 1e21]     # pN nm
+    meta = {"tau0_Nm": tau0, "tau2_Nm": tau2, "Lambda": pt["Lambda"],
+            "kappa": pt["kappa"]}
+    if pt["drive"] == "linear":
+        n = int(round(T_TOTAL / 1.0))
+        return (make_active_optical_drive(FX, FY, TZ, phi_pol=0.0, power=1),
+                np.ones(n), 1.0, meta)
+
+    t_sample = 0.2
+    omega = V0 / (pt["R_T_um"] * 1e-6)                   # [rad/s], counter-clockwise
+    n = int(round(T_TOTAL / t_sample))
+    t = (np.arange(n) + 0.5) * t_sample                  # angle at mid-sample
+    light = np.c_[np.ones(n), omega * t]
+    meta.update({"Omega_rad_s": omega, "R_T_m": pt["R_T_um"] * 1e-6,
+                 "kappa_eff": GAMMA_R * omega / tau2})
+    return make_polarized_drive(FX, FY, TZ, power=1), light, t_sample, meta
+
+
+def run_one(pt, out_dir, prefix, grid):
+    kind, phi, label = pt["kind"], pt["phi"], pt["label"]
+    seed, area = pt.get("seed", SEED), pt.get("area", 1)
+    r_eq = R_EQ * np.sqrt(area)                  # radius of a disk with the box area
+    N = int(round(phi * np.pi * r_eq ** 2 / S.AREA))
+    box = np.sqrt(np.pi) * r_eq
+    core, r = S.core_of(kind, HEADING)
+    shapes = S.Shapes([core], [r])
+    drive_fn, light, t_sample, dmeta = drive_of(pt)
+
+    runner = make_runner(n_particles=N, sigma=S.SIDE / 3, box=box, drive_fn=drive_fn,
+                         interaction_fn=S.make_interaction(shapes, None),
+                         wall_fn=None, init=S.make_init(core, r), dt=DT,
+                         steps_per_sample=int(round(t_sample / DT)),
+                         initial_extra_capacity=4, progress=True)
+    print(f"=== {label}: N={N}, {dmeta}", flush=True)
+    centers, angles, box = runner(light, seed=seed)
+
+    arrays = {"centers": centers, "angles": angles, "light": light, "box": box,
+              "sigma": S.SIDE / 3, "body_outline": S.rounded_outline(core, r)}
+    run_dir = save_run(
+        arrays=arrays,
+        meta={**runner.meta, **dmeta, "n_samples": len(light), "seed": seed, "area_factor": area,
+              "kind": kind, "heading": HEADING, "boundary": "periodic", "phi": phi,
+              "R_eq_m": r_eq, "F_N": dmeta.get("F_N", F),
+              "drive_kind": "circle" if pt["drive"] == "fitted_circular" else pt["drive"],
+              "T_sample_s": t_sample, "batch": out_dir.name, "grid": grid,
+              "x64": os.environ["OPTSIM_X64"] != "0",
+              "force_provenance": describe_run({"kind": kind, "drive_kind": pt["drive"],
+                                                "F_N": F, **dmeta})},
+        label=label, prefix=prefix, results_dir=out_dir, source=__file__)
+    try:
+        make_video(run_dir, out_path=str(run_dir / "movie.mp4"),
+                   color_by="orientation", target_frames=TARGET_FRAMES, fps=FPS)
+    except Exception as e:                       # a failed movie must not stop the batch
+        print(f"WARNING: movie failed for {label}: {e}")
+    return run_dir
+
+
+if __name__ == "__main__":
+    grid = sys.argv[sys.argv.index("--grid") + 1] if "--grid" in sys.argv else "base"
+    folder, prefix, points = GRIDS[grid]
+    if "--worker" in sys.argv:                   # split the full list, so a restart keeps the shares
+        worker, n_workers = map(int, sys.argv[sys.argv.index("--worker") + 1].split("/"))
+        points = points[worker::n_workers]
+    out_dir = RESULTS_DIR / folder
+    todo = [pt for pt in points if not done(out_dir, prefix, pt["label"])]
+    print(f"grid {grid}: {len(todo)} runs to do -> {out_dir}")
+    for pt in todo:
+        print("  ", pt["label"])
+    if "--dry" in sys.argv:
+        sys.exit(0)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for pt in todo:
+        try:
+            run_one(pt, out_dir, prefix, grid)
+        except Exception:                        # keep going with the next point
+            print(f"ERROR in {pt['label']}:")
+            traceback.print_exc()

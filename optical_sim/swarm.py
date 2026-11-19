@@ -91,6 +91,29 @@ def make_active_optical_drive(FX_pN, FY_pN, TZ_pN_nm, phi_pol=0.0, power=3):
     return drive_fn
 
 
+def make_polarized_drive(FX_pN, FY_pN, TZ_pN_nm, power=1):
+    """``make_active_optical_drive`` with the polarization angle as an input.
+
+    ``light`` is a pair ``(intensity, phi_pol)`` per sample, so the runner's
+    light series has shape (n_samples, 2) and the polarization can change in
+    time, e.g. a rotating linear polarization phi_pol = Omega t. phi_pol is
+    held for the steps of one sample, so keep Omega * T_sample small.
+    """
+    def drive_fn(body, light):
+        intensity, phi_pol = light[0], light[1]
+        theta = body.orientation
+        F_body, tau = active_force_torque_body(theta, phi_pol, FX=FX_pN,
+                                               FY=FY_pN, TZ=TZ_pN_nm, power=power)
+        R = rigid_body.rotation2d(theta)
+        return (jnp.einsum("nij,nj->ni", R, F_body) * intensity,
+                (tau * intensity).astype(body.center.dtype))
+
+    drive_fn.spec = {"type": "polarized (light = intensity, phi_pol)",
+                     "power": float(power), "FX_pN": list(FX_pN),
+                     "FY_pN": list(FY_pN), "TZ_pN_nm": list(TZ_pN_nm)}
+    return drive_fn
+
+
 # --------------------------------------------------------------------------
 # the simulation
 # --------------------------------------------------------------------------

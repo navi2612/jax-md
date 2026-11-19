@@ -86,10 +86,12 @@ def make_constant_force(Fx=0.0, Fy=0.0, tau=0.0):
     return force_fn_body
 
 
-def make_active_optical_force(FX_pN, FY_pN, TZ_pN_nm,phi_pol=0.0, interaction_energy_fn=None):
+def make_active_optical_force(FX_pN, FY_pN, TZ_pN_nm,phi_pol=0.0, interaction_energy_fn=None, *, power):
     """Orientation-dependent optical force/torque from ``active_optical``.
 
     Args:
+      power: required keyword; factor multiplying the fitted force and torque
+        (3 scales 10 uW fits to 30 uW, 1 uses the coefficients as they are).
       phi_pol: fixed lab polarization angle [rad]; sets the stable orientation.
       interaction_energy_fn: optional ``q -> scalar`` lab-frame potential energy
         of the particle centres (e.g. soft-sphere repulsion + an optical trap).
@@ -103,7 +105,7 @@ def make_active_optical_force(FX_pN, FY_pN, TZ_pN_nm,phi_pol=0.0, interaction_en
         theta = q[:, 2]
 
         # orientation-dependent optical active force/torque (body frame)
-        F_active_body, tau_active_body = active_force_torque_body(theta, phi_pol,TZ=TZ_pN_nm,FX=FX_pN,FY=FY_pN)
+        F_active_body, tau_active_body = active_force_torque_body(theta, phi_pol,TZ=TZ_pN_nm,FX=FX_pN,FY=FY_pN,power=power)
         F_active_body = F_active_body.astype(q.dtype)
         tau_active_body = tau_active_body.astype(q.dtype)
 
@@ -121,6 +123,7 @@ def make_active_optical_force(FX_pN, FY_pN, TZ_pN_nm,phi_pol=0.0, interaction_en
     force_fn_body.spec = {
         "type": "active_optical",
         "phi_pol": float(phi_pol),
+        "power": float(power),
         "fitted_coefficients": {
             "FX_pN": list(FX_pN),
             "FY_pN": list(FY_pN),
@@ -474,15 +477,15 @@ if __name__ == "__main__":
     energy_fn = make_soft_sphere_energy(sigma=2.0e-6, epsilon=1.0e-18, alpha=2.0)
     # force_fn = make_constant_force(0.8394827599084255e-12*3, 0.04396073481598326e-1230*3,-1259.8000362536472e-21*3)
 
-    FX = [1.24171, 0.443034, 0.0] #desing1_res60_linear_30uW
-    FY = [0.0, 0.0, 0.066536]
-    TZ = [0, 0, 244.48]
-    force_fn = make_active_optical_force(FX,FY,TZ,phi_pol=0.0, interaction_energy_fn=energy_fn)
+    FX = [-0.0915728, 0.0072499, -0.0211041] #desing4_ga_res72_linear
+    FY = [-0.0792388, -0.184049, 0.0257576]
+    TZ = [-1111.23,106.409, 293.551]
+    # power=3 scales the force and torque from 10uw to 30uw
+    force_fn = make_active_optical_force(FX,FY,TZ,phi_pol=0.0, interaction_energy_fn=energy_fn, power=3)
 
-    q0 = [0.0, 0.0, np.deg2rad(30.0)]   # start 30 deg off the polarisation (x) axis
+    q0 = [0.0, 0.0,0.0]
 
-    # the 30uw comes from active_optical where i multiply by 3x to go from 10uw to 30uw for the force and torque
     run_dir, traj, state = simulate_and_save(
-        force_fn, q0, n_steps=300000, dt=1e-4, label="desing1_res60_linear_30uW_restoring_30deg_noise",
-        video=True, video_kwargs={"n_frames": 400, "fps": 30})
+        force_fn, q0, n_steps=1200000, dt=1e-4, label="desing4_ga_m02_res72_linear_30uW",
+        video=True, video_kwargs={"n_frames": 400, "fps": 30},results_dir=RESULTS_DIR / "publication_trajectories")
     print("trajectory shape:", traj.shape)

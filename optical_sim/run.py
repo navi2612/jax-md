@@ -35,7 +35,7 @@ drive = make_drive(F_body=(F, 0.0), tau=tau)
 # drive = make_active_optical_drive(FX, FY, TZ, phi_pol=0.0, power=1)
 
 # --- time ------------------------------------------------------------------
-T_TOTAL = 500.0                 # simulated time [s]
+T_TOTAL = 1000.0                 # simulated time [s]
 T_SAMPLE = 1.0                   # time between saved frames [s]
 DT = 4e-4                        # time step [s]
 SEED = 0
