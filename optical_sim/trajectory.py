@@ -477,15 +477,15 @@ if __name__ == "__main__":
     energy_fn = make_soft_sphere_energy(sigma=2.0e-6, epsilon=1.0e-18, alpha=2.0)
     # force_fn = make_constant_force(0.8394827599084255e-12*3, 0.04396073481598326e-1230*3,-1259.8000362536472e-21*3)
 
-    FX = [-0.0915728, 0.0072499, -0.0211041] #desing4_ga_res72_linear
-    FY = [-0.0792388, -0.184049, 0.0257576]
-    TZ = [-1111.23,106.409, 293.551]
+    FX = [0.192639, 0.0490821, 0.0039526]
+    FY = [0.0049652, -0.00615943, 0.0559643]
+    TZ = [384.232,1570.83, 17.5071]
     # power=3 scales the force and torque from 10uw to 30uw
     force_fn = make_active_optical_force(FX,FY,TZ,phi_pol=0.0, interaction_energy_fn=energy_fn, power=3)
 
     q0 = [0.0, 0.0,0.0]
 
     run_dir, traj, state = simulate_and_save(
-        force_fn, q0, n_steps=1200000, dt=1e-4, label="desing4_ga_m02_res72_linear_30uW",
+        force_fn, q0, n_steps=300000, dt=1e-4, label="desing4_pair_res72_linear_30uW",
         video=True, video_kwargs={"n_frames": 400, "fps": 30},results_dir=RESULTS_DIR / "publication_trajectories")
     print("trajectory shape:", traj.shape)

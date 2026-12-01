@@ -28,6 +28,7 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid design_circ  # fitted d1 and d2, circular pol
     python sweep_collective.py --grid radius_map   # squares: rest of the R_T-phi map
     python sweep_collective.py --grid phase1       # squares: extra seeds and a 4x box
+    python sweep_collective.py --grid boundary     # squares: 4x and 16x boxes across the phase boundary
     python sweep_collective.py --grid lin --dry   # list the runs only
 
 ``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
@@ -142,6 +143,18 @@ _big = [circle("square", p, rt, area=4) for p, rt in SIZE_CHECK]
 GRIDS["phase1"] = ("collective_b5", "b5",
                    _big[:3] + [circle("square", p, rt, seed=s) for s in (1, 2)
                                for p, rt in BORDERLINE] + _big[3:])
+# phase boundary (2026-11-25): in the 1x box the local density distribution is clearly
+# two-peaked only deep inside the phase-separated region (phi >= 0.4, R_T >= 20 um); near
+# R_T = 10-15 um the measures disagree because clusters span only a few cells. Cuts across
+# the boundary in a 4x box, and two points in a 16x box to check that the coexisting
+# densities do not move with box size. The 16x runs come first so that each lands on its
+# own worker and their speed is known early.
+CUTS = [(0.4, rt) for rt in (10.0, 12.5, 15.0, 20.0, 40.0)] \
+    + [(0.5, rt) for rt in (10.0, 12.5, 15.0, 20.0, 40.0)] \
+    + [(0.325, 20.0), (0.325, 80.0), (0.6, 10.0), (0.6, 12.5)]
+GRIDS["boundary"] = ("collective_b6", "b6",
+                     [circle("square", 0.5, 40.0, area=16), circle("square", 0.4, 20.0, area=16)]
+                     + [circle("square", p, rt, area=4) for p, rt in CUTS])
 
 
 def done(out_dir, prefix, label):

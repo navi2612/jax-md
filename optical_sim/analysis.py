@@ -7,6 +7,11 @@ minimum image.
 
     python analysis.py results/collective_b1 [workers] # table of all runs -> summary.csv
     python analysis.py results/collective_b1/b1_...    # one run
+    python analysis.py --structure results/collective_b6 [workers]  # -> structure_summary.csv
+
+``--structure`` adds the measures that tell finite clusters from phase separation (see
+``analyze_structure``). It has its own cache (``structure.json``, ``structure.npz``) and
+version, so the observables below are not recomputed.
 
 Observables, each averaged over the second half of the run (``t_from=0.5``):
 
@@ -302,11 +307,181 @@ def summarize_dir(batch_dir, workers=1, **kw):
     return rows
 
 
+# --------------------------------------------------------------------------
+# structure: finite clusters vs phase separation (2026-11-25/26)
+# --------------------------------------------------------------------------
+STRUCT_VERSION = 1
+BIG_CLUSTER = 50                 # particles; "big" cluster for the cluster count
+PHI_BINS = np.linspace(0.0, 1.2, 61)
+
+
+def voronoi_local_phi(x, box, area):
+    """Local area fraction of every particle: body area / area of its Voronoi cell,
+    with periodic images within a quarter box of the edges."""
+    from scipy.spatial import Voronoi
+    x = np.mod(x, box)
+    m = 0.25 * box
+    pts = [x]
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            if dx or dy:
+                y = x + box * np.array([dx, dy])
+                k = (y[:, 0] > -m) & (y[:, 0] < box + m) & (y[:, 1] > -m) & (y[:, 1] < box + m)
+                pts.append(y[k])
+    v = Voronoi(np.vstack(pts))
+    cell = np.empty(len(x))
+    for i in range(len(x)):
+        P = v.vertices[v.regions[v.point_region[i]]]
+        cell[i] = 0.5 * abs(np.dot(P[:, 0], np.roll(P[:, 1], -1)) - np.dot(P[:, 1], np.roll(P[:, 0], -1)))
+    return area / cell
+
+
+def structure_factor_radial(x, box, k_max):
+    """(|k|, S(k)) for every box wavevector with 0 < |k| < k_max, not yet binned."""
+    m = int(np.ceil(k_max * box / (2 * np.pi)))
+    g = np.arange(-m, m + 1)
+    kx, ky = np.meshgrid(g, g, indexing="ij")
+    k = 2 * np.pi / box * np.c_[kx.ravel(), ky.ravel()]
+    kn = np.linalg.norm(k, axis=1)
+    keep = (kn > 0) & (kn < k_max)
+    k, kn = k[keep], kn[keep]
+    s = np.empty(len(k))
+    for i in range(0, len(k), 2000):                      # chunks keep the memory small
+        s[i:i + 2000] = np.abs(np.exp(1j * x @ k[i:i + 2000].T).sum(0)) ** 2 / len(x)
+    return kn, s
+
+
+def analyze_structure(run_dir, t_from=0.5, stride_s=25.0, sk_stride_s=75.0, tol=0.02e-6):
+    """Measures that separate finite clusters from phase separation. They need no
+    threshold of ours except BIG_CLUSTER and are compared between box sizes:
+
+    ``cl1``, ``cl2``   largest and second-largest contact cluster [particles], second half.
+                       One dominant cluster (cl1 >> cl2) in phase separation; several of
+                       similar size for finite clusters
+    ``n_big``          clusters with >= BIG_CLUSTER particles. For finite clusters it grows
+                       in proportion to the box area
+    ``cl1_q1..q4``     largest cluster in each quarter of the run: still growing at the
+                       end means the run is still coarsening
+    ``dense_frac``     fraction of particles with Voronoi local area fraction > 0.7
+    ``phi_hist``       histogram of the Voronoi local area fraction (particle weighted,
+                       bins PHI_BINS), second half; divide by the bin centre for the area
+                       weighted one
+    ``k``, ``S_k``     radial S(k), log bins, |k| < 2 pi / (2 l), second half
+    ``ell_peak``       2 pi / k at the maximum of S(k), in body sizes l; ``S_peak`` its value;
+                       ``S_kmin`` S at the smallest k. A peak inside the box
+                       (S_kmin < S_peak) means a cluster size of its own
+    """
+    run_dir = Path(run_dir)
+    run = load_run(run_dir)
+    meta = run["meta"]
+    X, TH, box = np.asarray(run["centers"]), np.asarray(run["angles"]), float(run["box"])
+    T, N = TH.shape
+    dt_s = float(meta.get("T_sample_s", 1.0))
+    core, r = S.core_of(meta["kind"], meta.get("heading", "tip"))
+    l = S.SIDE
+    stride = max(1, int(round(stride_s / dt_s)))
+    late = int(t_from * T)
+
+    t, cmax, c1, c2, nbig, hist = [], [], [], [], [], np.zeros(len(PHI_BINS) - 1)
+    for f in range(0, T, stride):
+        sz = np.sort(np.bincount(clusters(N, contacts(X[f], TH[f], box, core, r, tol))))[::-1]
+        t.append(f * dt_s)
+        cmax.append(int(sz[0]))
+        if f >= late:
+            c1.append(sz[0])
+            c2.append(sz[1] if len(sz) > 1 else 0)
+            nbig.append(int((sz >= BIG_CLUSTER).sum()))
+            phi_loc = voronoi_local_phi(X[f], box, S.AREA)
+            hist += np.histogram(np.clip(phi_loc, 0, PHI_BINS[-1] - 1e-9), PHI_BINS)[0]
+
+    kn, sk = [], []
+    for f in range(late, T, max(1, int(round(sk_stride_s / dt_s)))):
+        a, b = structure_factor_radial(np.mod(X[f], box), box, 2 * np.pi / (2 * l))
+        kn.append(a)
+        sk.append(b)
+    kn, sk = np.concatenate(kn), np.concatenate(sk)
+    edges = np.geomspace(kn.min() * 0.99, kn.max() * 1.001, 30)
+    idx = np.digitize(kn, edges)
+    filled = [i for i in range(1, len(edges)) if (idx == i).any()]
+    k_b = np.array([kn[idx == i].mean() for i in filled])
+    s_b = np.array([sk[idx == i].mean() for i in filled])
+    ip = int(np.argmax(s_b))
+
+    cmax = np.asarray(cmax)
+    q = np.array_split(cmax, 4)
+    centres = 0.5 * (PHI_BINS[1:] + PHI_BINS[:-1])
+    rt = meta.get("R_T_m")
+    summary = {
+        "run": run_dir.name, "batch": run_dir.parent.name, "kind": meta["kind"],
+        "drive_kind": meta.get("drive_kind") or "circle", "design": meta.get("design"),
+        "phi": meta.get("phi"), "R_T_um": None if rt is None else float(rt) * 1e6,
+        "seed": meta.get("seed", 0), "area_factor": meta.get("area_factor", 1), "N": N,
+        "box_l": box / l,
+        "cl1": float(np.mean(c1)), "cl2": float(np.mean(c2)),
+        "cl1_frac": float(np.mean(c1)) / N, "cl1_cl2": float(np.mean(c1) / max(np.mean(c2), 1)),
+        "n_big": float(np.mean(nbig)),
+        **{f"cl1_q{i + 1}": float(v.mean()) for i, v in enumerate(q)},
+        "dense_frac": float(hist[centres > 0.7].sum() / hist.sum()),
+        "ell_peak": float(2 * np.pi / (k_b[ip] * l)), "S_peak": float(s_b[ip]),
+        "S_kmin": float(s_b[0]), "ell_box": box / l,
+        "version": STRUCT_VERSION,
+    }
+    series = {"t": np.asarray(t), "cl_max_abs": cmax, "phi_bins": PHI_BINS, "phi_hist": hist,
+              "k": k_b, "S_k": s_b}
+    return summary, series
+
+
+STRUCT_KEYS = ["batch", "kind", "drive_kind", "design", "phi", "R_T_um", "seed", "area_factor",
+               "N", "box_l", "cl1", "cl2", "cl1_frac", "cl1_cl2", "n_big", "cl1_q1", "cl1_q2",
+               "cl1_q3", "cl1_q4", "dense_frac", "ell_peak", "S_peak", "S_kmin", "run"]
+
+
+def _structure_and_cache(d):
+    try:
+        s, ts = analyze_structure(d)
+    except Exception as e:                        # one bad run must not stop the table
+        print(f"ERROR in structure of {d.name}: {e!r}", flush=True)
+        return None
+    (d / "structure.json").write_text(json.dumps(s, indent=2))
+    np.savez_compressed(d / "structure.npz", **ts)
+    print(f"structure done {d.name}", flush=True)
+    return s
+
+
+def summarize_structure(batch_dir, workers=1):
+    """analyze_structure for every run in ``batch_dir`` (cached) -> structure_summary.csv."""
+    batch_dir = Path(batch_dir)
+    dirs = sorted(p for p in batch_dir.iterdir() if (p / "metadata.json").exists())
+    def fresh(d):
+        c = d / "structure.json"
+        return c.exists() and json.loads(c.read_text()).get("version") == STRUCT_VERSION
+    todo = [d for d in dirs if not fresh(d)]
+    if workers > 1 and len(todo) > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(min(workers, len(todo))) as ex:
+            list(ex.map(_structure_and_cache, todo))
+    else:
+        for d in todo:
+            _structure_and_cache(d)
+    rows = [json.loads((d / "structure.json").read_text())
+            for d in dirs if (d / "structure.json").exists()]
+    with open(batch_dir / "structure_summary.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=STRUCT_KEYS, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+    return rows
+
+
 def _fmt(v):
     return f"{v:.3f}" if isinstance(v, float) else str(v)
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--structure":
+        workers = int(sys.argv[3]) if len(sys.argv) > 3 else 1
+        rows = summarize_structure(sys.argv[2], workers=workers)
+        print(f"{len(rows)} runs -> {Path(sys.argv[2]) / 'structure_summary.csv'}")
+        sys.exit(0)
     p = Path(sys.argv[1])
     if (p / "trajectory.npz").exists():
         s, _ = analyze(p, verbose=True)
