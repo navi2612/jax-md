@@ -34,6 +34,9 @@ BATCHES = {  # folder: (what it was for, role now)
                       "error bars, first box-size check"),
     "collective_b6": ("4x and 16x boxes across the phase boundary",
                       "box-size test: finite clusters vs phase separation"),
+    "collective_b7": ("straight control and 16x boxes at phi 0.4-0.5; phi 0.45 in 4x; "
+                      "6000 s runs at low phi (remote PC)",
+                      "finite clusters vs phase separation; is low-phi arrest stationary"),
 }
 RT_COLUMNS = [5.0, 7.5, 10.0, 12.5, 15.0, 20.0, 40.0, 80.0, np.inf]
 

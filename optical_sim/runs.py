@@ -26,6 +26,7 @@ the git status of the script that produced the run; pass ``source=__file__``.
 
 import hashlib
 import json
+import socket
 import subprocess
 import sys
 from datetime import datetime
@@ -86,10 +87,23 @@ def git_file_status(path):
     return "untracked" if out.split()[0] == "??" else "modified"
 
 
+def _device():
+    """Name of the device jax runs on (e.g. 'NVIDIA GeForce RTX 4090'), or None if this
+    process never imported jax. Same-seed runs differ between GPUs, so it is recorded."""
+    jax = sys.modules.get("jax")
+    if jax is None:
+        return None
+    try:
+        return jax.devices()[0].device_kind
+    except Exception:
+        return None
+
+
 def provenance(source=None):
     """Dict of git/date provenance. Pass ``source=__file__`` from the caller."""
     info = {"datetime": datetime.now().isoformat(timespec="seconds"),
-            "git_commit": git_commit(), "git_dirty": git_dirty()}
+            "git_commit": git_commit(), "git_dirty": git_dirty(),
+            "host": socket.gethostname(), "device": _device()}
     if source is not None:
         info["source_file"] = Path(source).name
         info["source_git_status"] = git_file_status(source)

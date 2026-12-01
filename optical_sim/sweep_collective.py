@@ -29,6 +29,7 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid radius_map   # squares: rest of the R_T-phi map
     python sweep_collective.py --grid phase1       # squares: extra seeds and a 4x box
     python sweep_collective.py --grid boundary     # squares: 4x and 16x boxes across the phase boundary
+    python sweep_collective.py --grid b7           # squares: straight control, 16x boxes, long low-phi runs
     python sweep_collective.py --grid lin --dry   # list the runs only
 
 ``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
@@ -72,14 +73,15 @@ TARGET_FRAMES = 300
 
 
 # --- grids -------------------------------------------------------------------
-def circle(kind, phi, rt_um, seed=SEED, area=1):
-    """area: box area in units of the light-field area (4 -> twice the side)."""
+def circle(kind, phi, rt_um, seed=SEED, area=1, T=T_TOTAL):
+    """area: box area in units of the light-field area (4 -> twice the side).
+    T: simulated time [s]; only labelled when it differs from T_TOTAL."""
     rt = "inf" if np.isinf(rt_um) else f"{rt_um:g}"
     phi_s = f"{phi:.2f}" if round(phi, 2) == phi else f"{phi:.3f}"   # 0.175 stays 0.175
     label = f"{kind}_phi{phi_s}_RT{rt}" + (f"_s{seed}" if seed != SEED else "") \
-        + (f"_A{area:g}" if area != 1 else "")
+        + (f"_A{area:g}" if area != 1 else "") + (f"_T{T:g}" if T != T_TOTAL else "")
     return {"kind": kind, "phi": phi, "drive": "circle", "R_T_um": rt_um, "seed": seed,
-            "area": area, "label": label}
+            "area": area, "T": T, "label": label}
 
 
 def linear(phi, lam, kappa, kind="square"):
@@ -155,6 +157,24 @@ CUTS = [(0.4, rt) for rt in (10.0, 12.5, 15.0, 20.0, 40.0)] \
 GRIDS["boundary"] = ("collective_b6", "b6",
                      [circle("square", 0.5, 40.0, area=16), circle("square", 0.4, 20.0, area=16)]
                      + [circle("square", p, rt, area=4) for p, rt in CUTS])
+# b7 (2026-12-01, first batch on the remote PC with 2 GPUs): what b6 left open.
+# 1. Straight squares (R_T = inf) at phi 0.4 in 4x and 16x: do they coarsen where the
+#    circling squares (R_T 20 um) stop at ~480 particles? Control for "circling stops coarsening".
+# 2. phi 0.4, R_T 40 um in 16x: the 4x cluster (532) is still box-limited (S(k) peak at
+#    50 of 71 l), needed for the cluster size against R_T.
+# 3. Finite clusters vs bulk phase separation between phi 0.4 and 0.5: phi 0.45 at
+#    R_T 15-40 um in 4x, and phi 0.5, R_T 15 um (1x 340 -> 4x 1010, still growing) in 16x.
+# 4. Low-phi arrest is not stationary at 1500 s: four times longer runs in the normal box.
+# Order balances the load over 3 workers on one GPU: each gets one 16x box and one long run.
+LONG_T = 6000.0
+GRIDS["b7"] = ("collective_b7", "b7",
+               [circle("square", 0.4, np.inf, area=16), circle("square", 0.4, 40.0, area=16),
+                circle("square", 0.5, 15.0, area=16)]
+               + [circle("square", p, rt, T=LONG_T)
+                  for p, rt in [(0.10, 7.5), (0.10, 12.5), (0.175, 7.5)]]
+               + [circle("square", 0.4, np.inf, area=4), circle("square", 0.45, 15.0, area=4),
+                  circle("square", 0.175, 12.5, T=LONG_T)]
+               + [circle("square", 0.45, rt, area=4) for rt in (20.0, 40.0)])
 
 
 def done(out_dir, prefix, label):
@@ -178,7 +198,7 @@ def drive_of(pt):
     if pt["drive"] == "circle":
         rt = pt["R_T_um"]
         tau = 0.0 if np.isinf(rt) else F * GAMMA_R / (GAMMA_T * rt * 1e-6)
-        n = int(round(T_TOTAL / 1.0))
+        n = int(round(pt.get("T", T_TOTAL) / 1.0))
         return (make_drive(F_body=(F, 0.0), tau=tau), np.ones(n), 1.0,
                 {"R_T_m": rt * 1e-6, "tau_Nm": tau})
 
