@@ -7,7 +7,8 @@ means over seeds 0-2 at the 14 repeated points, seed 0 elsewhere (``continuous_m
 
 States, deliberately only three:
   P  head-on pairs   >= 25 % stopped and >= 30 % of touching pairs face each other
-  C  clustered       S(k->0) >= 1 or the cell density variance / mean >= 1
+  C  clustered       variance / mean of the particle count per cell (about 3 sides) >= 1
+                     (1 = random placement). S(k->0) was dropped 2026-12-02: it never decided alone
   E  even            neither
 The old "giant cluster" (largest cluster >= 50 % of N) and "percolated" states are not used: the
 first depends on the box size. Whether a cluster grows with the box is shown in panel (e) instead,
@@ -34,7 +35,7 @@ from runs import RESULTS_DIR, load_run
 from state_diagrams import GRID, INK, MUTED, STOPPED, WINDOW_S
 
 OUT = RESULTS_DIR / "state_diagrams"
-TH = {"stopped": 0.25, "head_on": 0.3, "S_k0": 1.0, "rho_disp": 1.0}
+TH = {"stopped": 0.25, "head_on": 0.3, "rho_disp": 1.0}
 MARGIN = 0.15
 STATES = {"E": ("Even", "#e4e3de", INK), "P": ("Head-on pairs", "#b52a2a", "#ffffff"),
           "C": ("Clustered", "#86b6ef", INK)}
@@ -48,7 +49,7 @@ BOX_MARKER = {15.0: "v", 20.0: "o", 40.0: "s", np.inf: "D"}
 def classify(r, th=TH):
     if r["stopped"] >= th["stopped"] and r["head_on"] >= th["head_on"]:
         return "P"
-    return "C" if r["S_k0"] >= th["S_k0"] or r["rho_disp"] >= th["rho_disp"] else "E"
+    return "C" if r["rho_disp"] >= th["rho_disp"] else "E"
 
 
 def table():
@@ -56,10 +57,8 @@ def table():
     t["state"] = [classify(r) for _, r in t.iterrows()]
 
     def soft(r):
-        # S_k0 and rho_disp are joined by "or", so they are also moved together
-        sets = [(k,) for k in TH] + [("S_k0", "rho_disp")]
-        return any(classify(r, {**TH, **{k: TH[k] * (1 + s * MARGIN) for k in ks}}) != r["state"]
-                   for ks in sets for s in (-1, 1))
+        return any(classify(r, {**TH, k: TH[k] * (1 + s * MARGIN)}) != r["state"]
+                   for k in TH for s in (-1, 1))
     t["borderline"] = [soft(r) for _, r in t.iterrows()]
     # seeds: re-classify each seed with these rules
     b5 = pd.read_csv(OUT / "phase1_seeds.csv")
@@ -155,8 +154,8 @@ def figure(t, box, arr):
     designs(A[0])
     A[0].set_title("(a)  States, mean over 750-1500 s", **kw)
 
-    specs = [(A[1], "S_k0", S_CMAP, TwoSlopeNorm(1.0, 0.2, 2.0), "S(k→0); 1 = random placement",
-              "(b)  Density fluctuations", [0.2, 0.6, 1, 1.5, 2]),
+    specs = [(A[1], "rho_disp", S_CMAP, TwoSlopeNorm(1.0, 0.2, 2.6), "cell variance / mean; 1 = random placement",
+              "(b)  Unevenness of the density", [0.2, 0.6, 1, 1.5, 2, 2.5]),
              (A[2], "stopped", ORANGE, Normalize(0, 0.7), "stopped fraction, 750-1500 s",
               "(c)  Stopped particles", [0, 0.2, 0.4, 0.6]),
              (A[3], "cl_max", BLUE, Normalize(0, 1), "largest cluster / N, 1x box",

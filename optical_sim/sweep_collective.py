@@ -31,6 +31,7 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid boundary     # squares: 4x and 16x boxes across the phase boundary
     python sweep_collective.py --grid b7           # squares: straight control, 16x boxes, long low-phi runs
     python sweep_collective.py --grid b8           # squares: start from a dense slab, 4x boxes
+    python sweep_collective.py --grid b9           # squares: the R_T-phi map in larger boxes, plus boundary points
     python sweep_collective.py --grid lin --dry   # list the runs only
 
 ``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
@@ -191,6 +192,32 @@ GRIDS["b8"] = ("collective_b8", "b8",
                [circle("square", p, rt, area=4, T=SLAB_T, start="slab")
                 for p, rt in [(0.5, 15.0), (0.5, 20.0), (0.5, 40.0),
                               (0.4, 20.0), (0.4, 40.0), (0.4, np.inf)]])
+
+# b9 (2026-12-02): the squares map in larger boxes (theory track; the small box of b1/b4 has the
+# area of the light field). 16x area up to phi 0.25 and 4x above: 1458-5027 particles per run.
+# Reason: the states are the same in all 24 larger-box runs of b5-b7 that match a small-box
+# point, but at low phi this was hardly tested, and cluster sizes do depend on the box.
+# On top of the 56 grid points, 18 points next to the state lines of squares_phase_diagram.py:
+#   blue line (even / clustered): R_T 8.5 and 9.25 um at phi 0.25-0.6
+#   red line (head-on pairs):     its left, upper and right edge
+# Conditions that already exist with the same box in b5, b6 and b7 are not repeated. Random
+# start, 1500 s, seed 0. Large runs first: worker i takes every n-th one, which balances them.
+MAP_PHIS = [0.1, 0.175, 0.25, 0.325, 0.4, 0.5, 0.6]
+MAP_RTS = [5.0, 7.5, 10.0, 12.5, 15.0, 20.0, 40.0, 80.0]
+EDGE = [(p, rt) for p in (0.25, 0.325, 0.4, 0.5, 0.6) for rt in (8.5, 9.25)] \
+    + [(0.1, 6.25), (0.175, 6.25), (0.29, 5.0), (0.29, 6.25), (0.29, 7.5), (0.29, 8.5),
+       (0.175, 11.25), (0.1, 13.75)]
+
+
+def _map_area(phi):
+    return 16 if phi <= 0.25 else 4
+
+
+_HAVE = {pt["label"] for g in ("phase1", "boundary", "b7") for pt in GRIDS[g][2]}
+GRIDS["b9"] = ("collective_b9", "b9",
+               sorted([pt for p, rt in [(p, rt) for p in MAP_PHIS for rt in MAP_RTS] + EDGE
+                       if (pt := circle("square", p, rt, area=_map_area(p)))["label"] not in _HAVE],
+                      key=lambda pt: -pt["phi"] * pt["area"]))
 
 
 def done(out_dir, prefix, label):
