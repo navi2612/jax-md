@@ -30,6 +30,7 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid phase1       # squares: extra seeds and a 4x box
     python sweep_collective.py --grid boundary     # squares: 4x and 16x boxes across the phase boundary
     python sweep_collective.py --grid b7           # squares: straight control, 16x boxes, long low-phi runs
+    python sweep_collective.py --grid b8           # squares: start from a dense slab, 4x boxes
     python sweep_collective.py --grid lin --dry   # list the runs only
 
 ``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
@@ -47,6 +48,7 @@ import traceback
 import numpy as np
 
 import spheropolygon as S
+from dense_start import make_slab_init
 from force_provenance import describe_run
 from render_swarm import make_video
 from runs import RESULTS_DIR, save_run
@@ -73,15 +75,17 @@ TARGET_FRAMES = 300
 
 
 # --- grids -------------------------------------------------------------------
-def circle(kind, phi, rt_um, seed=SEED, area=1, T=T_TOTAL):
+def circle(kind, phi, rt_um, seed=SEED, area=1, T=T_TOTAL, start="random"):
     """area: box area in units of the light-field area (4 -> twice the side).
-    T: simulated time [s]; only labelled when it differs from T_TOTAL."""
+    T: simulated time [s]; only labelled when it differs from T_TOTAL.
+    start: "random" (uniform) or "slab" (dense slab, squares only; dense_start.py)."""
     rt = "inf" if np.isinf(rt_um) else f"{rt_um:g}"
     phi_s = f"{phi:.2f}" if round(phi, 2) == phi else f"{phi:.3f}"   # 0.175 stays 0.175
     label = f"{kind}_phi{phi_s}_RT{rt}" + (f"_s{seed}" if seed != SEED else "") \
-        + (f"_A{area:g}" if area != 1 else "") + (f"_T{T:g}" if T != T_TOTAL else "")
+        + (f"_A{area:g}" if area != 1 else "") + (f"_T{T:g}" if T != T_TOTAL else "") \
+        + ("_slab" if start == "slab" else "")
     return {"kind": kind, "phi": phi, "drive": "circle", "R_T_um": rt_um, "seed": seed,
-            "area": area, "T": T, "label": label}
+            "area": area, "T": T, "start": start, "label": label}
 
 
 def linear(phi, lam, kappa, kind="square"):
@@ -176,6 +180,18 @@ GRIDS["b7"] = ("collective_b7", "b7",
                   circle("square", 0.175, 12.5, T=LONG_T)]
                + [circle("square", 0.45, rt, area=4) for rt in (20.0, 40.0)])
 
+# b8 (2026-12-02): hysteresis test. b7 left open whether the clusters of squares are finite or a
+# slowly coarsening phase separation. These runs start phase separated (dense slab, phi 0.88, in a
+# gas of phi 0.15; dense_start.py) in the 4x box; the same conditions from a random start are in
+# b6 and b7 (4x, 1500 s). If the slab dissolves, the clusters are finite. If it survives and
+# matches the random start, phase separation is supported. 3000 s: the first 1500 s compare
+# directly with the random starts, the second half shows whether the slab is still changing.
+SLAB_T = 3000.0
+GRIDS["b8"] = ("collective_b8", "b8",
+               [circle("square", p, rt, area=4, T=SLAB_T, start="slab")
+                for p, rt in [(0.5, 15.0), (0.5, 20.0), (0.5, 40.0),
+                              (0.4, 20.0), (0.4, 40.0), (0.4, np.inf)]])
+
 
 def done(out_dir, prefix, label):
     return any((d / "trajectory.npz").exists()
@@ -234,9 +250,11 @@ def run_one(pt, out_dir, prefix, grid):
     shapes = S.Shapes([core], [r])
     drive_fn, light, t_sample, dmeta = drive_of(pt)
 
+    slab = pt.get("start") == "slab"
+    init = make_slab_init(core, r) if slab else S.make_init(core, r)
     runner = make_runner(n_particles=N, sigma=S.SIDE / 3, box=box, drive_fn=drive_fn,
                          interaction_fn=S.make_interaction(shapes, None),
-                         wall_fn=None, init=S.make_init(core, r), dt=DT,
+                         wall_fn=None, init=init, dt=DT,
                          steps_per_sample=int(round(t_sample / DT)),
                          initial_extra_capacity=4, progress=True)
     print(f"=== {label}: N={N}, {dmeta}", flush=True)
@@ -247,6 +265,7 @@ def run_one(pt, out_dir, prefix, grid):
     run_dir = save_run(
         arrays=arrays,
         meta={**runner.meta, **dmeta, "n_samples": len(light), "seed": seed, "area_factor": area,
+              "start": pt.get("start", "random"), **({"start_spec": init.spec} if slab else {}),
               "kind": kind, "heading": HEADING, "boundary": "periodic", "phi": phi,
               "R_eq_m": r_eq, "F_N": dmeta.get("F_N", F),
               "drive_kind": "circle" if pt["drive"] == "fitted_circular" else pt["drive"],
