@@ -1,5 +1,86 @@
 # Collective effects of metasurface particles: plan
 
+**Status 2026-12-02: section 0 is the current plan.** Sections 1-10 are kept as history and
+background. Where they differ from section 0, section 0 holds. Results are in
+`COLLECTIVE_FINDINGS.md`.
+
+## 0. Current plan (2026-12-02)
+
+Goal: a published article. Its main figure is the state diagram of squares under circular
+polarization, turning radius R_T against area fraction phi.
+
+### Two tracks
+
+| Track | System | Purpose |
+|---|---|---|
+| Theory | Periodic box, larger than so far, chosen force 1.135 pN, torque set by R_T | Bulk states, box size, finite clusters or phase separation |
+| Experiment | Small system with a real edge: light spot of radius 200 um as it is now, wall if one is built. Fitted force and torque of d1 (R_T = 11.4 um) and d2 (5.2 um) | What an experiment would show |
+
+Box sizes: 1x is the light-field area (side 354 um, N = 126-754 at phi 0.10-0.60), 4x has side
+709 um (N = 503-3016), 16x has side 1418 um (N = 2011-12064). The 1x box was a compromise: the area
+matches the experiment, but the cluster sizes in it depend on the box.
+
+### Order of the work
+
+1. **b8 and b9 (started 2026-12-02 on the remote PC dwi147b).** Copy `results/collective_b8` and
+   `results/collective_b9` to this PC when they are finished.
+2. **Analyse b8, then b9.** Draw the diagram from the larger boxes. `squares_map.py` and
+   `squares_phase_diagram.py` still read the 1x runs and have to be changed for this.
+3. **Split the clustered state** into "finite", "grows with the box" and "undecided", using the
+   tests below.
+4. **More seeds** for the points near the lines, if b9 leaves them open.
+5. **Experiment track:** d1 and d2 in the light spot and in a wall. The light spot needs a drive
+   that depends on position, and the analysis has to handle runs without periodic boundaries.
+6. **Disks and triangles are on hold** until the diagram of squares is settled.
+
+### b8: phase separation or finite clusters?
+
+6 runs (`sweep_collective.py`, `GRIDS["b8"]`), 4x box, 3000 s, one seed: phi 0.5 at R_T 15, 20 and 40 um,
+phi 0.4 at R_T 20, 40 um and straight. They start phase separated: a dense slab (phi 0.88) next to a
+dilute rest (phi 0.15), see `dense_start.py`. The same six conditions from a random start are in b6 and b7
+(4x, 1500 s). A state that is stable must be reached from both starts.
+
+How each result will be read, written down before the data were seen:
+
+| Result | Reading |
+|---|---|
+| The slab dissolves, and cluster sizes and densities match the random start | Finite clusters, no phase separation at this point |
+| The slab stays, and the random start shows the same two densities | Supports phase separation. Still needs the largest cluster to grow with the box |
+| The slab stays, the random start stays without two densities | Depends on the start: undecided. Needs longer runs or larger boxes |
+| The slab is still changing at 3000 s | Undecided |
+
+Limit: the random starts ran for 1500 s and the slabs run for 3000 s. Only the first 1500 s compare
+directly.
+
+### b9: the map in larger boxes
+
+58 runs (`GRIDS["b9"]`), 1500 s, seed 0, random start: 16x box for phi <= 0.25, 4x box above. 40 of them are
+points of the 56-point grid; the other 16 grid points exist already in b5-b7 with the same box. 18 are new
+points next to the lines (R_T 8.5 and 9.25 um at phi 0.25-0.60, and the left, upper and right edge of the
+head-on region). b9 adds points and larger boxes to the diagram. It does not test phase separation.
+
+| Result | Reading |
+|---|---|
+| Same states as in the 1x box | The 1x diagram stands, with better lines |
+| Other states at low phi | The 1x box was too small there. The larger box counts |
+| The lines move by less than the spacing of the points | Report the lines as guides, not as sharp transitions |
+
+Limits: one seed. The head-on pairs at low phi and R_T = 7.5 um were still increasing at 1500 s in b7, so
+the stopped fraction there is not a final value.
+
+### Rules for the diagram
+
+* Style: one diagram with one symbol per simulated point, shaded regions, lines and snapshots
+  (`squares_phase_diagram.py`). `squares_map.py` is the supporting figure and
+  `states_explained.py` shows how the states are measured.
+* Three states only (head-on pairs, clustered, even). The definitions are in `COLLECTIVE_FINDINGS.md`.
+  S(k->0) is not used any more.
+* The `design_ga` values are excluded. The turning radius may be varied, the alignment strength is not a
+  real knob. The origin of every force is recorded in `metadata.json`.
+* `results/` is not in git, so figures and run data need their own backup.
+
+## History: status of 2026-11-17
+
 Status 2026-11-17: Batch 1 (base grid) running. Queued after it, in this order and detached
 (`results/collective_b1/queue.log`): `--grid rt` (finer R_T), `--grid lin` (Batch 2a/2b),
 `--grid rot` (Batch 2c), `--grid tri` (triangles), then `analysis.py` on both folders.
@@ -189,6 +270,9 @@ move 3-4 representative states to the wall (Batch 3) and the light field (Batch 
 
 ## 9. Next: turning-radius state diagram of squares (proposed 2026-11-18)
 
+> **Outdated (2026-12-02):** kept as history. Stage B is done (b4), stage C is partly done (b5), and
+> stage D is done in b5-b7 and continued in b9. Section 0 is the current plan.
+
 Goal: a state diagram of area fraction against turning radius for squares under circular
 polarization, because the turning radius can be set through the metasurface. Alignment-torque
 results are parked in `COLLECTIVE_FINDINGS.md`.
@@ -233,6 +317,10 @@ preferred heading (S > 0), so they need their own runs and cannot be read off th
 circular-polarization diagram.
 
 ## 10. Plan for a theory paper (proposed 2026-11-19)
+
+> **Outdated (2026-12-02):** the order of work is now in section 0. Phase 1 was run as b5. Phase 2 (walls)
+> belongs to the experiment track. Phase 3 (shapes) is on hold. The state names used here (arrest,
+> giant cluster) are the old ones.
 
 Working title: *Shape and turning radius set the collective states of light-driven metasurface
 particles.* Each claim below needs its own evidence. GPU times assume 3 workers and about 8.5 min

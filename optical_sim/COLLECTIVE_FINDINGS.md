@@ -1,5 +1,178 @@
 # Observed collective effects
 
+**Status 2026-12-02: the section "Current state" comes first and holds.** The sections after it are from
+2026-11-18 and 2026-11-19. Their numbers stand, but their state names and some of their readings are
+replaced (see "What changed").
+
+## Current state (2026-12-02)
+
+### The three states
+
+Squares under circular polarization, side l = 10 um, v0 = 2.41 um/s. All values are averages over
+750-1500 s. The code is `squares_map.classify`; the measures are in `state_diagrams.measure_run` and
+`analysis.py`.
+
+**1. Stopped fraction.** Path speed of particle i in a 20 s window, from steps of 1 s:
+
+    v_i = (1 / 20 s) * sum over the window of |r_i(t + 1 s) - r_i(t)|
+    stopped = fraction of all particles and windows with v_i < 0.25 v0
+
+The path length is used and not the net displacement, because a particle that closes its circle
+returns to the start without having stopped.
+
+**2. Head-on fraction.** For every touching pair i, j, with u the unit vector from i to j and e the
+heading:
+
+    head-on if  e_i . u > 0.8  and  e_j . u < -0.8     (each within about 37 degrees of the line)
+    head_on = head-on pairs / touching pairs
+
+**3. Unevenness of the density.** Count the particles n in square cells of about 3 l:
+
+    rho_disp = variance(n) / mean(n)     (1 = random placement, below 1 = more even, above 1 = clustered)
+
+**Rule, applied in this order:**
+
+| State | Condition |
+|---|---|
+| P, head-on pairs | stopped >= 0.25 **and** head_on >= 0.30 |
+| C, clustered | otherwise, rho_disp >= 1 |
+| E, even | otherwise |
+
+The lines in the diagram are where these thresholds are crossed, interpolated linearly in (log R_T, phi)
+between the points. A point is borderline (hollow) when moving one threshold by 15 %, or another seed,
+changes the state. The value 1 for rho_disp has a meaning (random placement). The values 0.25 and 0.30
+are choices. "Clustered" does not say whether there are many finite clusters or one dense phase:
+rho_disp also reacts to one giant cluster, but cannot tell the two cases apart.
+
+### The current diagram
+
+Figure: `results/state_diagrams/squares_phase_diagram.png` (and `.pdf`). Table:
+`results/state_diagrams/squares_map_table.csv`. Both are made by `squares_phase_diagram.py` and
+`squares_map.py`. `results/` is not in git.
+
+56 points in the 1x box (b1, b4, and b5 for the seeds): **38 clustered, 11 even, 7 head-on pairs.**
+8 points are borderline.
+
+| phi \ R_T [um] | 5 | 7.5 | 10 | 12.5 | 15 | 20 | 40 | 80 |
+|---|---|---|---|---|---|---|---|---|
+| 0.60 | E | E | E* | C | C | C | C | C |
+| 0.50 | E | E | C* | C | C | C | C | C |
+| 0.40 | E | E | C* | C | C | C | C | C |
+| 0.325 | E* | E* | C* | C | C | C | C | C |
+| 0.25 | P | P | C* | C | C | C | C | C |
+| 0.175 | E | P | P | C* | C | C | C | C |
+| 0.10 | E | P | P | P | C | C | C | C |
+
+\* borderline
+
+* **Even to clustered.** For phi 0.25-0.60 the line is nearly vertical, at R_T of about 9-10.5 um. That is
+  about one particle side. rho_disp rises steadily through it, so it is a gradual change and not a sharp
+  transition.
+* **Head-on pairs.** The 7 points lie at phi 0.10-0.25 and R_T 5-12.5 um. The interpolated region reaches
+  slightly further, up to phi of about 0.35 and R_T of about 15 um.
+* **Fitted designs (b3, fitted force and torque), at phi = 0.10, 0.25, 0.40, 0.60:** d2 is E, P, E, E and
+  d1 is P, C, C, C.
+
+### Box size
+
+27 runs in larger boxes (b5-b7, 1500 s). 24 of them have a point with the same phi and R_T in the 1x box:
+**the state is the same in all 24.** Ratio of the larger box to the 1x box:
+
+| Quantity | Median | Range |
+|---|---:|---|
+| rho_disp | 0.98 | 0.86-1.14 |
+| head_on | 0.98 | 0.88-1.10 |
+| stopped | 1.02 | 0.91-1.65 |
+| largest cluster / N | 0.45 | 0.12-0.93 |
+
+The largest stopped ratio (1.65) is straight squares at phi 0.40 in the 16x box. Only 2 of the 24 runs lie
+at phi <= 0.25, so low phi was hardly tested. b9 covers this. Cluster sizes as a fraction of N from the
+1x box must not be used as bulk values.
+
+### b6 and b7: does the clustering stop?
+
+b6: 16 runs in 4x and 16x boxes (2026-11-25). b7: 11 runs (2026-12-01), 7 in larger boxes and 4 of 6000 s in the
+1x box. One seed each. b7 audit: speed of free particles 0.999-1.003 of v0, turning rate 0.991-1.005 of the
+set rate, median overlap 23-29 nm, maximum 648 nm, no NaN, no neighbor list overflow.
+b6 audit (same script): 0.997-1.003, 0.992-1.017, 24-30 nm, 756 nm, no NaN, no neighbor list overflow.
+
+Largest cluster in particles, average over 750-1500 s:
+
+| phi, R_T | 4x | 16x | In the 16x box over time |
+|---|---:|---:|---|
+| 0.40, 20 um | 343 | 481 | No longer growing over the last 750 s |
+| 0.40, 40 um | 532 | 1328 | Still growing; the typical spacing of the clusters is not. Undecided |
+| 0.40, straight | 835 | 1309 | Still growing; spacing grows with an exponent of about 0.25 |
+| 0.50, 15 um | 941 | 1895 | Still growing, but its share of N falls from 37 to 19 % |
+| 0.50, 40 um | 1718 | 4283 | Still growing |
+
+So circling with R_T = 20 um stops the growth at phi = 0.40 within 1500 s, while straight squares go on
+coarsening. This is one seed per box.
+
+### Phase separation is not established
+
+Test: the local area fraction in disks of radius 3 l at random positions, over the last third of each
+run. Phase separation should give two peaks, a dilute and a dense one.
+
+* **Two peaks** (dip between them 0.63-0.81 of the lower peak): phi 0.40 straight (16x, not 4x), phi 0.45 at
+  R_T 40 um (4x), phi 0.50 at R_T 40 um (1x, 4x, 16x). In the 1x box also phi 0.50 at 80 um, and phi 0.60 at
+  40 um and straight.
+* **Weak or none:** phi 0.40 at R_T 20 and 40 um (4x and 16x), phi 0.50 at 15 um (4x and 16x), phi 0.50 at 20 um
+  (4x, dip 0.92), phi 0.60 at 20 um (4x, dip 0.99).
+* The dip gets shallower in larger disks (phi 0.50, R_T 40 um, 16x: 0.74 at 3 l, 0.98 at 5 l). The dense
+  regions are therefore not clearly larger than the disks used to measure them.
+
+Phase separation needs three things together: the largest cluster grows with the box, the two density
+peaks persist, and the result does not depend on the start. b8 tests the last one.
+
+### Head-on pairs last long but are not permanent
+
+6000 s runs in the 1x box (b7), N = 126 and 220:
+
+| phi, R_T | Pairs | Stopped fraction |
+|---|---|---|
+| 0.10, 7.5 um | About 70 % of the pairs touching at 750 s never separate by 6000 s | 49 % at about 1300 s, 56-62 % from about 2500 s on |
+| 0.175, 7.5 um | About 70 %, as above | 61 % at about 1300 s, 75 % at the end, levels off after about 4000 s |
+| 0.10, 12.5 um | All pairs are replaced | 29-46 % after 1000 s, no clear trend |
+| 0.175, 12.5 um | All pairs are replaced | 21-35 % after 1000 s, no clear trend |
+
+At R_T = 7.5 um the 1500 s map runs therefore give too low a stopped fraction. With almost no noise, the
+result at low phi may also depend on the initial placement.
+
+### What changed against the older sections below
+
+| Older statement | Now |
+|---|---|
+| States uniform, arrest, finite clusters, giant cluster, percolated | Three states: even, head-on pairs, clustered |
+| S(k->0) >= 1 separates uniform from clustered | Dropped. rho_disp alone gives the same states |
+| Giant cluster at phi 0.40, R_T 20 um | Effect of the small box: 51 % of N in the 1x box, 6 % in the 16x box |
+| Giant cluster at phi 0.50-0.60, R_T >= 12.5 um | Large clusters are real, but phase separation is not established |
+| Head-on arrest | Long-lived pairs. Not permanent, and not a steady value at 1500 s |
+
+### Known limits
+
+* 1x box, 1500 s, and one seed at 42 of the 56 points.
+* The effect of the cell size on rho_disp and of other values for 0.25 and 0.30 (beyond 15 %) was not tested.
+* Almost no noise, no hydrodynamics, no friction, no optical coupling. The force is a chosen value, not a
+  fitted one, except in b3.
+* The design torques cover R_T up to about 10 um at this force. Larger R_T is an extrapolation.
+* Other studies use more: Ma & Ni have 42 points, but N = 40,000 and density steps of 0.01 at the boundary;
+  Lei et al. use N = 10,000 or more. I found no study of circling squares, but searched only summaries.
+
+### Scripts behind these numbers
+
+In `validity_checks/`, moved there on 2026-12-02 and checked to give the same results as before:
+
+| Script | What it gives |
+|---|---|
+| `dens.py` | Two-peak density test. For b8: `python validity_checks/dens.py 8` |
+| `boxes.py` | Larger boxes against the 1x box. With b9: `python validity_checks/boxes.py 5 6 7 9` |
+| `dimer.py` | Lifetimes of touching pairs in the 6000 s runs. Uses `b7.py` |
+| `b7.py` | Cluster growth and stopped fraction over time for b7 |
+| `audit7.py` | Numerics check of a batch, and the growth exponents of the 16x runs. For b8: `python validity_checks/audit7.py 8` |
+
+## Older sections (2026-11-18 and 2026-11-19)
+
 Status: 2026-11-19. Source: the 94 runs in `results/collective_b1` and `results/collective_b2`,
 the 8 fitted-design runs in `results/collective_b3`, and the 36 runs in `results/collective_b4`
 that complete the squares radius map (chosen force, like b1). Phase 1 (`results/collective_b5`,
@@ -12,9 +185,11 @@ reference value (1.135 pN). Only the 8 runs in b3 use fitted values (d1 and d2, 
 polarization, 30 uW). Each run's `metadata.json` records this under `force_provenance`, and
 `results/collective_provenance.csv` lists all runs. The `design_ga` values are excluded.
 
-State rules and thresholds are in `state_diagrams.py`.
+The state rules and thresholds of these older sections are in `state_diagrams.py`.
 
 ## How defendable the states are (2026-11-19)
+
+> **Outdated (2026-12-02):** this assesses the old five states. See "Current state".
 
 **Not settled.** The measured quantities are standard in active matter: largest contact cluster,
 density fluctuations S(k->0), and the cell density variance. The stopped and head-on fractions are
