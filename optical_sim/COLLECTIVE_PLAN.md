@@ -77,7 +77,8 @@ the stopped fraction there is not a final value.
   S(k->0) is not used any more.
 * The `design_ga` values are excluded. The turning radius may be varied, the alignment strength is not a
   real knob. The origin of every force is recorded in `metadata.json`.
-* `results/` is not in git, so figures and run data need their own backup.
+* `results/` is not in git. Copy the figures and tables to `figures/state_diagrams/` after each new version
+  of the diagram. The run data need their own backup.
 
 ## History: status of 2026-11-17
 

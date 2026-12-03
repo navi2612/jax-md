@@ -48,7 +48,8 @@ rho_disp also reacts to one giant cluster, but cannot tell the two cases apart.
 
 Figure: `results/state_diagrams/squares_phase_diagram.png` (and `.pdf`). Table:
 `results/state_diagrams/squares_map_table.csv`. Both are made by `squares_phase_diagram.py` and
-`squares_map.py`. `results/` is not in git.
+`squares_map.py`. `results/` is not in git, so copies of the figures and tables are in
+`figures/state_diagrams/` (see `figures/README.md`).
 
 56 points in the 1x box (b1, b4, and b5 for the seeds): **38 clustered, 11 even, 7 head-on pairs.**
 8 points are borderline.
