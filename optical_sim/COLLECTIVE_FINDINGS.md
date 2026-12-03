@@ -124,7 +124,40 @@ run. Phase separation should give two peaks, a dilute and a dense one.
   regions are therefore not clearly larger than the disks used to measure them.
 
 Phase separation needs three things together: the largest cluster grows with the box, the two density
-peaks persist, and the result does not depend on the start. b8 tests the last one.
+peaks persist, and the result does not depend on the start. b8 tests the last one (next section).
+
+### b8: slab start against random start
+
+6 runs, 4x box, 3000 s, seed 0, started as a dense slab (2026-12-02; analysed 2026-12-03). Random starts: b6 and
+b7, 1500 s. Readings are the table written in `COLLECTIVE_PLAN.md` before the data. Audit: speed of free particles
+1.001-1.003, turning rate 0.987-1.013, median overlap 27-38 nm, no NaN, no neighbor list overflow. Maximum overlap
+881 nm (phi 0.50, R_T 40 um), above the 756 nm of b6: 0.4 % of the contacts in that run exceed 300 nm, against
+0.02 % from the random start.
+
+rho_disp and largest cluster / N over 250 s windows (random: 1250-1499 s; slab: the same window and 2750-2999 s).
+Dip: two-peak test at 3 l (1 = one peak), random 1000-1499 s, slab 2500-2999 s.
+
+| phi, R_T | rho random | rho slab, 1250 s | rho slab, 2750 s | cl/N random | cl/N slab, 2750 s | dip random | dip slab | Reading |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 0.50, 15 um | 1.45 | 1.65 | 1.52 | 0.39 | 0.28 | 1.00 | 1.00 | Slab dissolves, same state: finite clusters |
+| 0.50, 20 um | 1.85 | 1.90 | 1.98 | 0.56 | 0.64 | 0.92 | 0.84 | Slab dissolves, close to the random start: finite clusters, weaker case |
+| 0.50, 40 um | 2.04 | 2.65 | 3.11 | 0.64 | 0.86 | 0.81 | 0.18 | Dense phase stays and sharpens: undecided |
+| 0.40, 20 um | 1.80 | 1.89 | 1.89 | 0.15 | 0.29 | 1.00 | 1.00 | Slab dissolves, same state: finite clusters |
+| 0.40, 40 um | 2.05 | 2.30 | 2.36 | 0.23 | 0.43 | 1.00 | 1.00 | Slab dissolves by about 1750 s, close to the random start: finite clusters |
+| 0.40, straight | 2.34 | 3.24 | 2.79 | 0.42 | 0.58 | 1.00 | 0.66 | Still changing at 3000 s: undecided |
+
+* **0.50, 40 um.** The slab becomes compact dense domains (peaks at 0.04 and 0.95). rho_disp rises from 2.4 to 3.2
+  and is level over the last 750 s. The random start has two weaker peaks (0.28 and 0.85), not the same two
+  densities, so the row "supports phase separation" is not met. Best candidate for phase separation.
+* **0.40, straight.** rho_disp rises to 3.65 at about 1900 s and then falls to 2.8, towards the random start.
+* **0.50, 20 um.** The largest cluster holds about 60 % of N from both starts, so it is limited by the 4x box. The
+  slab start only shows that the slab itself is not stable. There is no 16x run at this point.
+* Where the slab dissolves, this takes about 750 to 1750 s, so 1500 s is short for such tests.
+* Limits: one seed, one box size, and only the first 1500 s compare directly.
+
+**Conclusion: at 4 of the 6 points the final state does not depend on the start within the scatter of one seed,
+and the dense slab is not stable. At phi 0.50, R_T 40 um and phi 0.40 straight it is undecided. No point meets
+the row "supports phase separation".**
 
 ### Head-on pairs last long but are not permanent
 
@@ -167,6 +200,7 @@ In `validity_checks/`, moved there on 2026-12-02 and checked to give the same re
 | Script | What it gives |
 |---|---|
 | `dens.py` | Two-peak density test. For b8: `python validity_checks/dens.py 8` |
+| `hysteresis.py` | b8 slab starts against the random starts of b6 and b7, over time. Writes `results/validity_check/hysteresis_b8*.csv` |
 | `boxes.py` | Larger boxes against the 1x box. With b9: `python validity_checks/boxes.py 5 6 7 9` |
 | `dimer.py` | Lifetimes of touching pairs in the 6000 s runs. Uses `b7.py` |
 | `b7.py` | Cluster growth and stopped fraction over time for b7 |

@@ -24,7 +24,7 @@ matches the experiment, but the cluster sizes in it depend on the box.
 
 1. **b8 and b9 (started 2026-12-02 on the remote PC dwi147b).** Copy `results/collective_b8` and
    `results/collective_b9` to this PC when they are finished.
-2. **Analyse b8, then b9.** Draw the diagram from the larger boxes. `squares_map.py` and
+2. **Analyse b8 (done 2026-12-03), then b9.** Draw the diagram from the larger boxes. `squares_map.py` and
    `squares_phase_diagram.py` still read the 1x runs and have to be changed for this.
 3. **Split the clustered state** into "finite", "grows with the box" and "undecided", using the
    tests below.
@@ -51,6 +51,32 @@ How each result will be read, written down before the data were seen:
 
 Limit: the random starts ran for 1500 s and the slabs run for 3000 s. Only the first 1500 s compare
 directly.
+
+**Result (2026-12-03, details in `COLLECTIVE_FINDINGS.md`):** finite clusters at phi 0.5, R_T 15 and 20 um, and at
+phi 0.4, R_T 20 and 40 um. Undecided at phi 0.5, R_T 40 um (dense phase stays, random start has other densities) and at
+phi 0.4 straight (still changing). To decide these two: random starts of 3000 s or longer in the 4x box, and more seeds.
+
+### b10: does circling destroy the dense phase? (set up 2026-12-03, not started)
+
+12 runs (`GRIDS["b10"]`), 4x box, 3000 s, from both starts, so they compare over the whole time:
+
+* phi 0.5 at R_T 30, 80 um and straight, random and slab start, seed 0 (6 runs)
+* phi 0.5, R_T 40 um: random seed 0, random and slab seed 1 (3 runs; slab seed 0 is in b8)
+* phi 0.4 straight: random seed 0, slab seed 1 (2 runs; slab seed 0 is in b8)
+* phi 0.5, R_T 40 um, slab, seed 0 with 4 times stiffer contacts and dt 0.2 ms (1 run), because the b8 run had
+  overlaps up to 881 nm. Short test (60 s, 2026-12-03): median overlap 30 -> 10 nm, maximum 310 -> 87 nm; dt 0.4, 0.2
+  and 0.1 ms give the same median (10 nm) and similar maxima (86-95 nm).
+
+How each result will be read, written down before the data are seen:
+
+| Result | Reading |
+|---|---|
+| From some R_T on, both starts reach the same two densities, and the stiff run keeps the dense phase | Supports a transition with R_T. Next: 16x boxes on both sides, to see if the largest cluster grows with the box |
+| The slab dissolves at large R_T too, or seeds disagree | No clean transition at these sizes |
+| The starts still differ at 3000 s | Undecided: depends on the start |
+| The stiff run loses the dense phase | The result depends on the contact stiffness. Settle this before any further map |
+
+Limits: one box size; seed 1 only at the two points b8 left undecided.
 
 ### b9: the map in larger boxes
 

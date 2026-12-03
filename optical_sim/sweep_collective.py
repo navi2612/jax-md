@@ -32,6 +32,7 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid b7           # squares: straight control, 16x boxes, long low-phi runs
     python sweep_collective.py --grid b8           # squares: start from a dense slab, 4x boxes
     python sweep_collective.py --grid b9           # squares: the R_T-phi map in larger boxes, plus boundary points
+    python sweep_collective.py --grid b10          # squares: both starts against R_T at phi 0.5, stiffness check
     python sweep_collective.py --grid lin --dry   # list the runs only
 
 ``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
@@ -76,17 +77,20 @@ TARGET_FRAMES = 300
 
 
 # --- grids -------------------------------------------------------------------
-def circle(kind, phi, rt_um, seed=SEED, area=1, T=T_TOTAL, start="random"):
+def circle(kind, phi, rt_um, seed=SEED, area=1, T=T_TOTAL, start="random", stiff=1,
+           dt=DT):
     """area: box area in units of the light-field area (4 -> twice the side).
     T: simulated time [s]; only labelled when it differs from T_TOTAL.
-    start: "random" (uniform) or "slab" (dense slab, squares only; dense_start.py)."""
+    start: "random" (uniform) or "slab" (dense slab, squares only; dense_start.py).
+    stiff: contact stiffness in units of spheropolygon.K_CONTACT; dt: time step [s]."""
     rt = "inf" if np.isinf(rt_um) else f"{rt_um:g}"
     phi_s = f"{phi:.2f}" if round(phi, 2) == phi else f"{phi:.3f}"   # 0.175 stays 0.175
     label = f"{kind}_phi{phi_s}_RT{rt}" + (f"_s{seed}" if seed != SEED else "") \
         + (f"_A{area:g}" if area != 1 else "") + (f"_T{T:g}" if T != T_TOTAL else "") \
-        + ("_slab" if start == "slab" else "")
+        + ("_slab" if start == "slab" else "") \
+        + (f"_k{stiff:g}" if stiff != 1 else "") + (f"_dt{dt * 1e3:g}ms" if dt != DT else "")
     return {"kind": kind, "phi": phi, "drive": "circle", "R_T_um": rt_um, "seed": seed,
-            "area": area, "T": T, "start": start, "label": label}
+            "area": area, "T": T, "start": start, "stiff": stiff, "dt": dt, "label": label}
 
 
 def linear(phi, lam, kappa, kind="square"):
@@ -219,6 +223,21 @@ GRIDS["b9"] = ("collective_b9", "b9",
                        if (pt := circle("square", p, rt, area=_map_area(p)))["label"] not in _HAVE],
                       key=lambda pt: -pt["phi"] * pt["area"]))
 
+# b10 (2026-12-03): does circling destroy the dense phase, and from which R_T on does it survive?
+# b8: at phi 0.5 the slab dissolved at R_T 15 and 20 um and stayed at 40 um; at phi 0.4 it dissolved
+# at 20 and 40 um, straight was undecided. 4x box, 3000 s for both starts, so they compare over the
+# whole time. Seed 1 repeats the two undecided points. The last point repeats the b8 slab at phi 0.5,
+# R_T 40 um with 4 times stiffer contacts and half the time step: that run had overlaps up to 881 nm.
+GRIDS["b10"] = ("collective_b10", "b10",
+                [circle("square", 0.5, rt, area=4, T=SLAB_T, start=st)
+                 for rt in (30.0, 80.0, np.inf) for st in ("random", "slab")]
+                + [circle("square", 0.5, 40.0, area=4, T=SLAB_T)]
+                + [circle("square", 0.5, 40.0, seed=1, area=4, T=SLAB_T, start=st)
+                   for st in ("random", "slab")]
+                + [circle("square", 0.4, np.inf, area=4, T=SLAB_T),
+                   circle("square", 0.4, np.inf, seed=1, area=4, T=SLAB_T, start="slab"),
+                   circle("square", 0.5, 40.0, area=4, T=SLAB_T, start="slab", stiff=4, dt=DT / 2)])
+
 
 def done(out_dir, prefix, label):
     return any((d / "trajectory.npz").exists()
@@ -277,12 +296,14 @@ def run_one(pt, out_dir, prefix, grid):
     shapes = S.Shapes([core], [r])
     drive_fn, light, t_sample, dmeta = drive_of(pt)
 
+    dt, k = pt.get("dt", DT), pt.get("stiff", 1) * S.K_CONTACT
+
     slab = pt.get("start") == "slab"
     init = make_slab_init(core, r) if slab else S.make_init(core, r)
     runner = make_runner(n_particles=N, sigma=S.SIDE / 3, box=box, drive_fn=drive_fn,
-                         interaction_fn=S.make_interaction(shapes, None),
-                         wall_fn=None, init=init, dt=DT,
-                         steps_per_sample=int(round(t_sample / DT)),
+                         interaction_fn=S.make_interaction(shapes, None, k=k),
+                         wall_fn=None, init=init, dt=dt,
+                         steps_per_sample=int(round(t_sample / dt)),
                          initial_extra_capacity=4, progress=True)
     print(f"=== {label}: N={N}, {dmeta}", flush=True)
     centers, angles, box = runner(light, seed=seed)

@@ -19,12 +19,13 @@ from scipy.ndimage import gaussian_filter1d
 from runs import load_run
 R=Path(__file__).resolve().parents[1]/"results";l=S.SIDE
 def one(a):
-    d,rad=a
+    d,rad=a[:2]                                          # a[2:] = optional time window (first, last frame)
     q=load_run(d);m=q["meta"];X=np.asarray(q["centers"]);box=float(q["box"]);T,N=X.shape[:2]
+    f0,f1=a[2:] if len(a)>2 else (int(T*2/3),T-1)
     from scipy.spatial import cKDTree
     # local area fraction in a disk of radius rad*l at random points (area weighted), last third, 25 frames
     rng=np.random.default_rng(0);v=[]
-    for f in np.linspace(int(T*2/3),T-1,25).astype(int):
+    for f in np.linspace(f0,f1,25).astype(int):
         x=np.mod(X[f],box);x[x>=box]=0
         p=rng.random((4000,2))*box
         c=cKDTree(x,boxsize=box).query_ball_point(p,rad*l,return_length=True)
