@@ -1,10 +1,10 @@
 # Collective effects of metasurface particles: plan
 
-**Status 2026-12-02: section 0 is the current plan.** Sections 1-10 are kept as history and
+**Status 2026-12-04: section 0 is the current plan.** Sections 1-10 are kept as history and
 background. Where they differ from section 0, section 0 holds. Results are in
 `COLLECTIVE_FINDINGS.md`.
 
-## 0. Current plan (2026-12-02)
+## 0. Current plan (2026-12-02, updated 2026-12-04)
 
 Goal: a published article. Its main figure is the state diagram of squares under circular
 polarization, turning radius R_T against area fraction phi.
@@ -22,13 +22,12 @@ matches the experiment, but the cluster sizes in it depend on the box.
 
 ### Order of the work
 
-1. **b8 and b9 (started 2026-12-02 on the remote PC dwi147b).** Copy `results/collective_b8` and
-   `results/collective_b9` to this PC when they are finished.
-2. **Analyse b8 (done 2026-12-03), then b9.** Draw the diagram from the larger boxes. `squares_map.py` and
-   `squares_phase_diagram.py` still read the 1x runs and have to be changed for this.
-3. **Split the clustered state** into "finite", "grows with the box" and "undecided", using the
-   tests below.
-4. **More seeds** for the points near the lines, if b9 leaves them open.
+1. **b8, b9 and b10: done** (analysed 2026-12-03 and 2026-12-04, results in `COLLECTIVE_FINDINGS.md`).
+2. **Diagram from the larger boxes: done 2026-12-04** (`squares_phase_diagram.py`, `squares_map.large_table`;
+   77 points, 1x version kept as `squares_phase_diagram_1x.png`).
+3. **b11 (next): split the clustered state** at phi 0.5 into finite clusters and phase separation, see "b11" below.
+4. **More seeds** for the borderline points of the large-box diagram (one seed per point so far), before the
+   figure goes into the article.
 5. **Experiment track:** d1 and d2 in the light spot and in a wall. The light spot needs a drive
    that depends on position, and the analysis has to handle runs without periodic boundaries.
 6. **Disks and triangles are on hold** until the diagram of squares is settled.
@@ -56,7 +55,7 @@ directly.
 phi 0.4, R_T 20 and 40 um. Undecided at phi 0.5, R_T 40 um (dense phase stays, random start has other densities) and at
 phi 0.4 straight (still changing). To decide these two: random starts of 3000 s or longer in the 4x box, and more seeds.
 
-### b10: does circling destroy the dense phase? (set up 2026-12-03, not started)
+### b10: does circling destroy the dense phase? (set up 2026-12-03, done 2026-12-04)
 
 12 runs (`GRIDS["b10"]`), 4x box, 3000 s, from both starts, so they compare over the whole time:
 
@@ -78,6 +77,12 @@ How each result will be read, written down before the data are seen:
 
 Limits: one box size; seed 1 only at the two points b8 left undecided.
 
+**Result (2026-12-04, details in `COLLECTIVE_FINDINGS.md`):** closest to the first row at phi 0.5: from R_T 30 um on,
+both starts end with two densities (about 0.1 and 0.95) and one box-sized dense domain, at R_T 15-20 um not. Not
+clean: at R_T 40 um seed 1 separates much more weakly than seed 0, and the stiff run keeps two peaks but lies at the
+weak end, so stiffness is not ruled out. R_T 30 um and straight are still changing at 3000 s. phi 0.4 straight is
+still undecided.
+
 ### b9: the map in larger boxes
 
 58 runs (`GRIDS["b9"]`), 1500 s, seed 0, random start: 16x box for phi <= 0.25, 4x box above. 40 of them are
@@ -93,6 +98,30 @@ head-on region). b9 adds points and larger boxes to the diagram. It does not tes
 
 Limits: one seed. The head-on pairs at low phi and R_T = 7.5 um were still increasing at 1500 s in b7, so
 the stopped fraction there is not a final value.
+
+**Result (2026-12-04):** same states as in the 1x box at 38 of 40 points (62 of 64 with b5-b7), the two changes
+at a threshold; the lines move by at most 0.4 um. The 1x diagram stands, with better lines, and is now drawn from
+the larger boxes. Clusters at low phi are finite. The head-on stopped fraction is still rising at 1500 s.
+
+### b11: is the dense phase at phi 0.5 a phase separation? (set up 2026-12-04 in `GRIDS["b11"]`, not started)
+
+Proposed runs, in this order:
+
+1. 16x box, phi 0.5, R_T 20 and 40 um, 3000 s or longer, random start. Does the largest cluster grow with the box,
+   with the same two densities as in the 4x box?
+2. 4x box, phi 0.5, R_T 20 and 25 um, 3000 s, random start, seeds 0 and 1: where between 20 and 30 um the two
+   densities appear.
+3. phi 0.5, R_T 40 um, stiff contacts (4x) and dt 0.2 ms, random start: settles the stiffness question.
+4. 4x box, R_T 40 and 80 um, phi 0.4 and 0.6, 3000 s, random start (4 runs): the lever rule at the end of the run.
+   The check with 1500 s runs (`COLLECTIVE_FINDINGS.md`, "Lever rule") holds at R_T 80 um but not at R_T 40 um, phi 0.4.
+5. Optional: phi 0.4 straight, 6000 s.
+
+12 runs, all random start, seed 0 unless stated; item 3 is in the 4x box, item 5 is included as the last run.
+Order for 3 workers: each gets one long run (16x, stiff or 6000 s) and three 4x runs, about 6-7 times a 4x run of
+3000 s, so roughly a day in all.
+
+The readings have to be written here before the runs start. A 16x run of 3000 s takes roughly half a day or more
+(estimate from b10, about 3.5 h per 4x run of 3000 s).
 
 ### Rules for the diagram
 

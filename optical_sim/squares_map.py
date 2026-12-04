@@ -52,13 +52,15 @@ def classify(r, th=TH):
     return "C" if r["rho_disp"] >= th["rho_disp"] else "E"
 
 
+def soft(r):
+    """True if moving one threshold by MARGIN (15 %) changes the state."""
+    s = classify(r)
+    return any(classify(r, {**TH, k: TH[k] * (1 + sg * MARGIN)}) != s for k in TH for sg in (-1, 1))
+
+
 def table():
     t = load()
     t["state"] = [classify(r) for _, r in t.iterrows()]
-
-    def soft(r):
-        return any(classify(r, {**TH, k: TH[k] * (1 + s * MARGIN)}) != r["state"]
-                   for k in TH for s in (-1, 1))
     t["borderline"] = [soft(r) for _, r in t.iterrows()]
     # seeds: re-classify each seed with these rules
     b5 = pd.read_csv(OUT / "phase1_seeds.csv")
@@ -67,6 +69,49 @@ def table():
         s = b5[(b5.phi.round(3) == round(r.phi, 3)) & (b5.R_T.round(2) == r.R_T)]
         if len(s) and len({classify(x) for _, x in s.iterrows()} | {r["state"]}) > 1:
             t.loc[i, "borderline"] = True
+    return t
+
+
+# The diagram in larger boxes (2026-12-04): 16x the light-field area up to phi 0.25, 4x above, as in b9.
+# Random start, 1500 s, seed 0. b9 holds 40 of the 56 grid points and 18 points next to the lines; the
+# other 16 grid points and phi 0.45 are in b5-b7. Straight squares (R_T = inf) are not on the log axis.
+LARGE_BATCHES = ("collective_b5", "collective_b6", "collective_b7", "collective_b9")
+LARGE_MEASURES = OUT / "large_box_measures.csv"     # every _A<n> run of these batches, both box sizes
+
+
+def map_area(phi):
+    return 16 if phi <= 0.25 + 1e-9 else 4
+
+
+def large_table():
+    """-> one row per (phi, R_T) in the box of map_area(phi): the summary.csv values (means over
+    750-1500 s) plus stopped and head_on from state_diagrams.measure_run, state and borderline (15 %
+    threshold rule only: one seed per point). measure_run is slow, so its results are kept in
+    LARGE_MEASURES and only runs missing there are measured."""
+    from concurrent.futures import ProcessPoolExecutor
+    from state_diagrams import measure_run
+    s = pd.concat([pd.read_csv(RESULTS_DIR / b / "summary.csv").assign(batch=b) for b in LARGE_BATCHES],
+                  ignore_index=True)
+    s = s[s.run.str.contains(r"_A\d+$") & (s.kind == "square") & (s.drive_kind == "circle")].copy()
+    old = pd.read_csv(LARGE_MEASURES) if LARGE_MEASURES.exists() else pd.DataFrame(columns=["run", "stopped", "head_on"])
+    new = s[~s.run.isin(old.run)]
+    if len(new):
+        with ProcessPoolExecutor(8) as ex:
+            q = list(ex.map(measure_run, [RESULTS_DIR / b / r for b, r in zip(new.batch, new.run)]))
+        old = pd.concat([old, pd.DataFrame({"run": new.run.values, "stopped": [a for a, _ in q],
+                                            "head_on": [b for _, b in q]})], ignore_index=True)
+        old.to_csv(LARGE_MEASURES, index=False)
+    s = s.merge(old[["run", "stopped", "head_on"]], on="run")
+    s["area"] = s.run.str.extract(r"_A(\d+)$")[0].astype(int)
+    s["phi"] = s.phi.astype(float).round(3)
+    s["R_T"] = s.R_T_um.astype(float).round(2)
+    s = s[np.isfinite(s.R_T) & (s.area == s.phi.map(map_area))]
+    if s.duplicated(["phi", "R_T"]).any():
+        raise RuntimeError(f"two runs for one point: {s[s.duplicated(['phi', 'R_T'], keep=False)].run.tolist()}")
+    t = s[["phi", "R_T", "area", "N", "rho_disp", "stopped", "head_on", "cl_max", "S_k0", "batch", "run"]]
+    t = t.sort_values(["phi", "R_T"]).reset_index(drop=True)
+    t["state"] = [classify(r) for _, r in t.iterrows()]
+    t["borderline"] = [soft(r) for _, r in t.iterrows()]
     return t
 
 

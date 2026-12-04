@@ -33,6 +33,7 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid b8           # squares: start from a dense slab, 4x boxes
     python sweep_collective.py --grid b9           # squares: the R_T-phi map in larger boxes, plus boundary points
     python sweep_collective.py --grid b10          # squares: both starts against R_T at phi 0.5, stiffness check
+    python sweep_collective.py --grid b11          # squares: phi 0.5 in 16x boxes, R_T 20-25 um, lever rule at phi 0.4/0.6
     python sweep_collective.py --grid lin --dry   # list the runs only
 
 ``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
@@ -237,6 +238,25 @@ GRIDS["b10"] = ("collective_b10", "b10",
                 + [circle("square", 0.4, np.inf, area=4, T=SLAB_T),
                    circle("square", 0.4, np.inf, seed=1, area=4, T=SLAB_T, start="slab"),
                    circle("square", 0.5, 40.0, area=4, T=SLAB_T, start="slab", stiff=4, dt=DT / 2)])
+
+# b11 (2026-12-04): is the dense phase at phi 0.5 a phase separation? b10: from R_T 30 um on both starts reach
+# two densities and one box-sized domain in the 4x box, at 15-20 um not; seed 1 and the stiff run are weaker.
+# Lever rule (validity_checks/lever.py, 1500 s runs): holds at R_T 80 um, not at 40 um, phi 0.4.
+# All random start, 3000 s:
+#   16x box, phi 0.5, R_T 20 and 40 um: does the dense domain grow with the box?
+#   stiff contacts (4x) and dt 0.2 ms, phi 0.5, R_T 40 um, 4x box: stiffness, from a random start
+#   4x box, phi 0.5, R_T 20 and 25 um, seeds 0 and 1: where between 20 and 30 um the two densities appear
+#   4x box, R_T 40 and 80 um, phi 0.4 and 0.6: the lever rule at the end of the run
+#   4x box, phi 0.4 straight, 6000 s (optional, last)
+# Order for 3 workers (worker i takes every 3rd): a 16x run costs about 4 runs of 4x, the stiff one about 2, the
+# 6000 s one about 2, so each worker gets about 6 units.
+GRIDS["b11"] = ("collective_b11", "b11",
+                [circle("square", 0.5, 20.0, area=16, T=SLAB_T),
+                 circle("square", 0.5, 40.0, area=16, T=SLAB_T),
+                 circle("square", 0.5, 40.0, area=4, T=SLAB_T, stiff=4, dt=DT / 2)]
+                + [circle("square", 0.5, rt, seed=s, area=4, T=SLAB_T) for rt in (20.0, 25.0) for s in (0, 1)]
+                + [circle("square", p, rt, area=4, T=SLAB_T) for rt in (40.0, 80.0) for p in (0.4, 0.6)]
+                + [circle("square", 0.4, np.inf, area=4, T=LONG_T)])
 
 
 def done(out_dir, prefix, label):

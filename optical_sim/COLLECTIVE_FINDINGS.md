@@ -1,10 +1,10 @@
 # Observed collective effects
 
-**Status 2026-12-02: the section "Current state" comes first and holds.** The sections after it are from
+**Status 2026-12-04: the section "Current state" comes first and holds.** The sections after it are from
 2026-11-18 and 2026-11-19. Their numbers stand, but their state names and some of their readings are
 replaced (see "What changed").
 
-## Current state (2026-12-02)
+## Current state (2026-12-04)
 
 ### The three states
 
@@ -44,35 +44,42 @@ changes the state. The value 1 for rho_disp has a meaning (random placement). Th
 are choices. "Clustered" does not say whether there are many finite clusters or one dense phase:
 rho_disp also reacts to one giant cluster, but cannot tell the two cases apart.
 
-### The current diagram
+### The current diagram (larger boxes, 2026-12-04)
 
 Figure: `results/state_diagrams/squares_phase_diagram.png` (and `.pdf`). Table:
-`results/state_diagrams/squares_map_table.csv`. Both are made by `squares_phase_diagram.py` and
-`squares_map.py`. `results/` is not in git, so copies of the figures and tables are in
-`figures/state_diagrams/` (see `figures/README.md`).
+`results/state_diagrams/squares_large_box_table.csv`. Made by `squares_phase_diagram.py`, values from
+`squares_map.large_table`. `results/` is not in git, so copies are in `figures/state_diagrams/` (see `figures/README.md`).
+The figure has a panel with the three measures and the rule above. The fitted designs are no longer shown.
 
-56 points in the 1x box (b1, b4, and b5 for the seeds): **38 clustered, 11 even, 7 head-on pairs.**
-8 points are borderline.
+Box of 16x the light-field area for phi <= 0.25 (2011-5027 particles) and 4x above (1458-3016), random start,
+1500 s, seed 0. Runs from b5, b6, b7 and b9. 77 points: the 56 grid points plus 21 next to the lines (18 from
+b9, phi 0.45 from b7). **39 clustered, 21 even, 17 head-on pairs, 19 borderline.** Borderline here means only
+the 15 % threshold rule, because there is one seed per point. The lines are interpolated linearly on a
+triangulation of the points, so the points off the grid count.
 
-| phi \ R_T [um] | 5 | 7.5 | 10 | 12.5 | 15 | 20 | 40 | 80 |
-|---|---|---|---|---|---|---|---|---|
-| 0.60 | E | E | E* | C | C | C | C | C |
-| 0.50 | E | E | C* | C | C | C | C | C |
-| 0.40 | E | E | C* | C | C | C | C | C |
-| 0.325 | E* | E* | C* | C | C | C | C | C |
-| 0.25 | P | P | C* | C | C | C | C | C |
-| 0.175 | E | P | P | C* | C | C | C | C |
-| 0.10 | E | P | P | P | C | C | C | C |
+| phi \ R_T [um] | 5 | 6.25 | 7.5 | 8.5 | 9.25 | 10 | 11.25 | 12.5 | 13.75 | 15 | 20 | 40 | 80 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0.60 | E | | E | E | E* | E* | | C | | C | C | C | C |
+| 0.50 | E | | E | E* | E* | C* | | C | | C | C | C | C |
+| 0.45 | | | | | | | | | | C | C | C | |
+| 0.40 | E | | E | E* | E* | C* | | C | | C | C | C | C |
+| 0.325 | E* | | E* | E | E* | C* | | C | | C | C | C | C |
+| 0.29 | P | P | P | E* | | | | | | | | | |
+| 0.25 | P* | | P | P | P* | E* | | C | | C | C | C | C |
+| 0.175 | E | P | P | | | P | P* | C* | | C | C | C | C |
+| 0.10 | E | P | P | | | P | | P | P | P* | C | C | C |
 
 \* borderline
 
-* **Even to clustered.** For phi 0.25-0.60 the line is nearly vertical, at R_T of about 9-10.5 um. That is
-  about one particle side. rho_disp rises steadily through it, so it is a gradual change and not a sharp
-  transition.
-* **Head-on pairs.** The 7 points lie at phi 0.10-0.25 and R_T 5-12.5 um. The interpolated region reaches
-  slightly further, up to phi of about 0.35 and R_T of about 15 um.
-* **Fitted designs (b3, fitted force and torque), at phi = 0.10, 0.25, 0.40, 0.60:** d2 is E, P, E, E and
-  d1 is P, C, C, C.
+* **Even to clustered.** rho_disp = 1 at R_T 9.4-10.1 um for phi 0.25-0.60 (1x box: 9.3-10.4 um), about one
+  particle side. rho_disp rises steadily through it (phi 0.40: 0.73, 0.87, 0.98, 1.06 at R_T 7.5, 8.5, 9.25,
+  10 um): a gradual change, not a sharp transition.
+* **Head-on pairs.** From R_T about 6 to 15 um at phi 0.10, narrowing with phi. The upper edge lies between
+  phi 0.29 and 0.325, the left edge between R_T 5 and 6.25 um at phi <= 0.175. Strongest at the new point
+  phi 0.29, R_T 6.25 um: 68 % stopped, 75 % head-on.
+* **Against the 1x diagram:** two points change state, both at a threshold: phi 0.10, R_T 15 um goes from C to P
+  (stopped 0.28, head-on 0.32), and phi 0.25, R_T 10 um from C to E (rho_disp 0.98 against 1.01). The 1x version is
+  kept as `squares_phase_diagram_1x.png`: 56 points, 38 C, 11 E, 7 P, 8 borderline.
 
 ### Box size
 
@@ -124,7 +131,7 @@ run. Phase separation should give two peaks, a dilute and a dense one.
   regions are therefore not clearly larger than the disks used to measure them.
 
 Phase separation needs three things together: the largest cluster grows with the box, the two density
-peaks persist, and the result does not depend on the start. b8 tests the last one (next section).
+peaks persist, and the result does not depend on the start. b8 and b10 test the last one (sections below).
 
 ### b8: slab start against random start
 
@@ -159,6 +166,102 @@ Dip: two-peak test at 3 l (1 = one peak), random 1000-1499 s, slab 2500-2999 s.
 and the dense slab is not stable. At phi 0.50, R_T 40 um and phi 0.40 straight it is undecided. No point meets
 the row "supports phase separation".**
 
+### b9: the map in larger boxes (2026-12-04)
+
+58 runs, 16x box for phi <= 0.25 and 4x above, 1500 s, seed 0, random start. Audit (`audit7.py 9`): speed of free
+particles 0.998-1.002 of v0, turning rate 0.988-1.005 of the set rate, median overlap 20-37 nm, maximum 752 nm,
+no NaN, no neighbor list overflow.
+
+Readings written in `COLLECTIVE_PLAN.md` before the data:
+
+| Reading | Outcome |
+|---|---|
+| Same states as in the 1x box | **Yes.** 38 of 40 b9 points have the state of the 1x box, 62 of 64 with b5-b7. The two changes are at a threshold (see the diagram above) |
+| Other states at low phi | **No.** 22 of 24 points at phi <= 0.25 match. Ratio 16x / 1x: rho_disp 0.99 (0.87-1.12), stopped 1.01 (0.70-1.13), head-on 0.98 (0.76-1.17) |
+| Lines move by less than the spacing of the points | **Yes.** The even / clustered line moves by at most 0.4 um, the spacing is 2.5 um |
+
+* **Head-on pairs are still increasing at 1500 s** inside the region (stopped fraction per 250 s: phi 0.10, R_T 7.5 um
+  0.26 to 0.46; phi 0.29, R_T 6.25 um 0.34 to 0.68), as in the 6000 s runs of b7. At R_T 5 um and phi 0.10-0.175 it
+  falls instead (0.12 to 0.04, 0.21 to 0.16): the pairs come apart. Outside the region it is flat. The sign of this
+  trend marks the left edge of the region more clearly than the thresholds. Within the region the stopped fraction
+  is largest at R_T 6.25-7.5 um (0.6-0.75 l) for every phi.
+* **Clusters at low phi are finite.** The largest cluster holds at most 6 % of N in the 16x box (13-28 particles at
+  phi 0.10, up to 286 at phi 0.25, R_T 80 um). From 1x to 16x (16 times more particles) it grows by a factor of
+  1.5-4. Weakest cases: phi 0.25 at R_T 40 and 80 um (still growing over time in the 16x box) and phi 0.325 at R_T
+  40 um (4x, 28 % of N, still growing).
+* At large R_T and high phi the stopped fraction grows with the box (phi 0.60, R_T 80 um: 0.44 to 0.79), in line
+  with a dense phase (b10).
+* Scripts: `validity_checks/boxes.py 5 6 7 9` (states against the 1x box), `validity_checks/b9.py` (over time).
+
+### b10: does circling destroy the dense phase? (2026-12-04)
+
+12 runs, 4x box, 3000 s for both starts. Audit (`audit7.py 10`): speed of free particles 0.999-1.003, turning rate
+0.956-1.019 (0.956 at R_T 80 um), median overlap 27-40 nm, maximum 1095 nm (soft contacts) and 175 nm (stiff run),
+no NaN, no neighbor list overflow. Script: `validity_checks/b10.py`.
+
+phi 0.50, values over 2500-2999 s; R_T 15 and 20 um are the b8 slabs. Dip: two-peak test at 3 l (1 = one peak).
+
+| R_T [um] | Start | rho_disp | Peaks | Dip | Largest cluster / N |
+|---|---|---:|---|---:|---:|
+| 15 | slab (b8) | 1.52 | one | 1.00 | 0.28 |
+| 20 | slab (b8) | 1.98 | | 0.84 | 0.64 |
+| 30 | random / slab | 3.07 / 2.62 | 0.11-0.99 / 0.18-0.95 | 0.24 / 0.41 | 0.83 / 0.77 |
+| 40, seed 0 | random / slab (b8) | 3.24 / 3.11 | 0.00-0.99 / 0.04-0.95 | 0.17 / 0.18 | 0.89 / 0.86 |
+| 40, seed 1 | random / slab | 2.68 / 2.32 | 0.14-0.99 / 0.18-0.88 | 0.45 / 0.58 | 0.69 / 0.71 |
+| 40, stiff, dt 0.2 ms | slab | 2.21 | 0.21-0.88 | 0.59 | 0.66 |
+| 80 | random / slab | 2.68 / 2.47 | 0.14-0.92 / 0.11-0.92 | 0.39 / 0.42 | 0.80 / 0.76 |
+| straight | random / slab | 3.22 / 3.58 | 0.04-0.95 / 0.00-0.99 | 0.18 / 0.15 | 0.87 / 0.90 |
+
+* **All 11 runs at R_T >= 30 um end with two densities** (about 0-0.2 and 0.88-0.99). The runs at R_T <= 20 um do not.
+* **The start is forgotten.** In the slab runs the box-scale density mode along the slab normal falls from 0.46 to
+  0.1-0.2, and one of similar size grows in the other direction. The random starts build the same mode from 0.01 to
+  0.2-0.4. Both end with one dense domain of the size of the box. A largest cluster of 0.66-0.90 of N is about what
+  the lever rule gives for one domain that holds the dense phase.
+* **1500 s random starts were too short.** The b6 run at phi 0.50, R_T 40 um starts from the same positions as b10
+  seed 0 but differs after 100 s (other code version), so it is a third realization. At 1500 s it was less separated
+  (rho_disp 2.04 against 2.61, dip 0.81 against 0.46).
+* Only R_T 80 um has levelled off: both starts peak near 1750 s and then agree. At R_T 30 um and straight, rho_disp is
+  still rising at 3000 s.
+* **phi 0.40, straight: still undecided.** Slab seed 1 keeps its slab and sharpens (rho_disp 3.73, dip 0.26), slab seed
+  0 dissolves (2.79, falling), the random start forms two peaks only in its last 250 s (dip 0.99 to 0.78).
+
+Readings written in `COLLECTIVE_PLAN.md` before the data:
+
+| Reading | Outcome |
+|---|---|
+| From some R_T on, both starts reach the same two densities, and the stiff run keeps the dense phase | **Closest match at phi 0.50**, with the change between R_T 20 and 30 um (2-3 particle sides). Not clean, see the next rows |
+| The slab dissolves at large R_T too, or seeds disagree | The slab does not dissolve. The seeds agree in kind but not in strength: at R_T 40 um seed 0 separates strongly from both starts (dip 0.17-0.18), seed 1 weakly (0.45-0.58) |
+| The starts still differ at 3000 s | At R_T 30 um and straight both are still changing. phi 0.40 straight: yes |
+| The stiff run loses the dense phase | **Not met**, but stiffness is not ruled out: the stiff run keeps two peaks and lies at the weak end, next to seed 1. It is one run with another time step, so stiffness and seed cannot be separated |
+
+**Conclusion: at phi 0.50 the clustered state splits into finite clusters for R_T <= 20 um and two coexisting
+densities with one box-sized domain for R_T >= 30 um, from both starts. This is the best candidate for phase
+separation so far, but it is not established: one box size (the dense domain fills it), the seed scatter at R_T
+40 um, and an open question on the contact stiffness. R_T 20 um has no random start of 3000 s.**
+
+### Lever rule across phi (2026-12-04, no new runs)
+
+For phase separation the dilute and dense densities stay fixed when the mean phi changes, and only the share of the
+dense phase grows: f = (phi - lo) / (hi - lo). For finite clusters the peaks move with phi, or there is one peak.
+Random starts, seed 0, 4x box (16x where it exists), 1000-1499 s, because most runs away from phi 0.5 have 1500 s
+only. lo / hi: peaks of the local area fraction in disks of 3 l. Dense share: fraction of the area with local phi > 0.55.
+Script: `validity_checks/lever.py`, table `results/validity_check/lever.csv`.
+
+| R_T | phi 0.325 | phi 0.40 | phi 0.45 | phi 0.50 | phi 0.60 | Reading |
+|---|---|---|---|---|---|---|
+| 20 um | one peak, 0.21 | one peak, 0.28 | one peak, 0.35 | weak (dip 0.92) | weak (0.99) | Fails: the single peak moves with phi. Finite clusters |
+| 40 um | one peak | one peak (also 16x) | 0.18 / 0.92 | 0.18-0.28 / 0.85-0.92 | 0.25 / 0.88 | Holds for phi 0.45-0.60 (share 0.35, 0.44, 0.59; lever 0.37, 0.41, 0.55). phi 0.40 does not fit |
+| 80 um | one peak, 0.18 | 0.18 / 0.81, weak | | 0.11-0.18 / 0.88-0.95 | 0.07 / 0.95 | Holds for phi 0.40-0.60 (share 0.30, 0.44, 0.57; lever 0.35, 0.47, 0.59) |
+| straight | | 0.11-0.14 / 0.85-0.88 (3000 s, and 16x) | | 0.00-0.04 / 0.88-0.95 | 1x only | Peaks about fixed, share somewhat low (0.30, 0.44; lever 0.37, 0.51) |
+
+* **R_T 80 um is the cleanest case:** fixed peaks and a dense share within 0.04 of the lever rule from phi 0.40 to 0.60.
+* **R_T 40 um, phi 0.40 contradicts it.** With a gas at about 0.2 (phi 0.45-0.60), phi 0.40 should separate with about
+  30 % dense phase. It has one peak in the 4x and the 16x box, and the b8 slab there dissolved. Either the gas density at
+  1500 s is not final (at phi 0.50 it falls from about 0.2 to 0.0-0.09 by 3000 s), or this is not simple coexistence.
+* phi 0.325 has one peak at every R_T, also where the lever rule expects about 20 % dense phase: the dilute edge of a
+  two-phase region above 0.325, or no nucleation within 1500 s. Not decidable from these runs.
+* Limits: 1500 s away from phi 0.50 (b10 shows the separation still sharpening then), one seed, 4x box.
+
 ### Head-on pairs last long but are not permanent
 
 6000 s runs in the 1x box (b7), N = 126 and 220:
@@ -180,12 +283,14 @@ result at low phi may also depend on the initial placement.
 | States uniform, arrest, finite clusters, giant cluster, percolated | Three states: even, head-on pairs, clustered |
 | S(k->0) >= 1 separates uniform from clustered | Dropped. rho_disp alone gives the same states |
 | Giant cluster at phi 0.40, R_T 20 um | Effect of the small box: 51 % of N in the 1x box, 6 % in the 16x box |
-| Giant cluster at phi 0.50-0.60, R_T >= 12.5 um | Large clusters are real, but phase separation is not established |
+| Giant cluster at phi 0.50-0.60, R_T >= 12.5 um | Large clusters are real. At phi 0.50, two coexisting densities from both starts for R_T >= 30 um (b10, 4x box), finite clusters at 15-20 um. Phase separation not yet established |
 | Head-on arrest | Long-lived pairs. Not permanent, and not a steady value at 1500 s |
 
 ### Known limits
 
-* 1x box, 1500 s, and one seed at 42 of the 56 points.
+* Diagram: 1500 s and one seed per point in the larger boxes (the seed test exists only in the 1x box). The head-on
+  stopped fraction is not a final value at 1500 s.
+* Phase separation (b10): one box size (4x), two seeds at one point, one stiff-contact run.
 * The effect of the cell size on rho_disp and of other values for 0.25 and 0.30 (beyond 15 %) was not tested.
 * Almost no noise, no hydrodynamics, no friction, no optical coupling. The force is a chosen value, not a
   fitted one, except in b3.
@@ -201,7 +306,10 @@ In `validity_checks/`, moved there on 2026-12-02 and checked to give the same re
 |---|---|
 | `dens.py` | Two-peak density test. For b8: `python validity_checks/dens.py 8` |
 | `hysteresis.py` | b8 slab starts against the random starts of b6 and b7, over time. Writes `results/validity_check/hysteresis_b8*.csv` |
-| `boxes.py` | Larger boxes against the 1x box. With b9: `python validity_checks/boxes.py 5 6 7 9` |
+| `boxes.py` | Larger boxes against the 1x box. With b9: `python validity_checks/boxes.py 5 6 7 9`. Reads `results/state_diagrams/squares_map_table.csv` (run `squares_map.py` to make it) |
+| `b9.py` | Stopped fraction and largest cluster over time for every b9 run. Writes `results/validity_check/b9_time.csv` |
+| `b10.py` | b10 slab against random starts (both 3000 s) over time, and the two-peak test. Writes `results/validity_check/hysteresis_b10*.csv` |
+| `lever.py` | Lever rule: peak densities and dense share against phi at fixed R_T. Writes `results/validity_check/lever.csv` |
 | `dimer.py` | Lifetimes of touching pairs in the 6000 s runs. Uses `b7.py` |
 | `b7.py` | Cluster growth and stopped fraction over time for b7 |
 | `audit7.py` | Numerics check of a batch, and the growth exponents of the 16x runs. For b8: `python validity_checks/audit7.py 8` |
