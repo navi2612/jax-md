@@ -140,6 +140,29 @@ What is still missing for phase separation: the 16x run at R_T 40 um is still co
 reading in the plan that covers this case was written twice (">= 0.5 or rising" supports, "still rising" undecided);
 both apply: arrest is ruled out up to 3000 s, the end state is not shown.
 
+### Motility signatures and exchange (b11 runs, 2026-12-07)
+
+`validity_checks/b12.py` (motility part on every b11 run, last 500 s; exchange on the 16x run at R_T 40 um from
+1500 s on). phi_loc: local area fraction in a disk of 3 l around each particle. Tables `results/validity_check/b12_*.csv`.
+
+* **Speed falls with local density in every run.** speed / v0 over 2 s: 1.00 at phi_loc < 0.05, about 0.5 at 0.3,
+  0.11-0.24 at 0.95 (straight squares: 0.05). In the deep dense phase (phi_loc > 0.75) 0.12-0.26, in the deep gas
+  (< 0.35) 0.52-0.57. Particles in the dense phase are blocked, not moving with it.
+* **Particles point into the denser side.** Mean heading along the density gradient: about 0 in the dilute gas,
+  0.30-0.46 at phi_loc 0.3-0.7 with circling, up to 0.61 for straight squares, and 0.15-0.23 at phi_loc 0.95 (a disk of
+  3 l can still reach the edge of a domain). This is the MIPS signature: self-propulsion pushes particles into the
+  dense region, without any attraction.
+* **No alignment.** Polar order of the headings: 0.03-0.10 in the dense phase and 0.03-0.07 in the gas. Random
+  headings give 1 / sqrt(n) = 0.01-0.07. Weakly above that in some dense phases (0.10 at phi 0.6, R_T 40 um, against
+  0.02), far from flocking.
+* **Not specific to the separating runs.** R_T 20 um (finite clusters, no two densities) shows the same speed drop and
+  the same inward headings as R_T 40 um. So the clustering is motility-induced at every R_T tested; whether it grows
+  to a macroscopic phase is the separate question of b12.
+* **The coexistence is dynamic** (16x, R_T 40 um, from 1500 s): within 1250 s, 34 % of the particles deep in the dense
+  phase at 1500 s have been deep in the gas at some time (7 % are there at 2750 s), and 88 % of the gas particles have
+  been in the dense phase. The median dense particle moved 18.7 l. Particles keep moving between the phases while
+  the dense share grows (0.71 to 0.76 of the particles with phi_loc > 0.55).
+
 ### Limits of the new rule
 
 * **E_contact grows with time and box inside dense domains:** phi 0.5, R_T 40 um: 1.41, 1.47, 1.85 in the 1x, 4x,
@@ -468,6 +491,8 @@ In `validity_checks/`, moved there on 2026-12-02 and checked to give the same re
 | `b9.py` | Stopped fraction and largest cluster over time for every b9 run. Writes `results/validity_check/b9_time.csv` |
 | `b10.py` | b10 slab against random starts (both 3000 s) over time, and the two-peak test. Writes `results/validity_check/hysteresis_b10*.csv` |
 | `lever.py` | Lever rule: peak densities and dense share against phi at fixed R_T. Writes `results/validity_check/lever.csv` |
+| `b11.py` | b11 runs over time and the two-peak test. Writes `results/validity_check/b11_time.csv`, `b11_density.csv` |
+| `b12.py` | b12: the b11 16x run and its continuation as one series, the slab start, exchange between the phases, and the motility signatures of every b11 and b12 run. Writes `results/validity_check/b12_*.csv` |
 | `dimer.py` | Lifetimes of touching pairs in the 6000 s runs. Uses `b7.py` |
 | `b7.py` | Cluster growth and stopped fraction over time for b7 |
 | `audit7.py` | Numerics check of a batch, and the growth exponents of the 16x runs. For b8: `python validity_checks/audit7.py 8` |

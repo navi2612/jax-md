@@ -193,9 +193,11 @@ Readings, written before the runs:
 | Run 1 levels off below the slab | The end state depends on the start: undecided |
 | Run 1 grows, the slab breaks up | Contradiction: look at the end states before reading anything |
 
-The exchange between slab and gas needs a small extra analysis (particles keep their order in the trajectory), to be
-written while the runs go, together with the motility signatures (local speed against local density, headings at
-the interface).
+Analysis: `python validity_checks/b12.py` (written 2026-12-07 while the runs go, tested on b11). It joins the
+continuation to its b11 source, runs the two-peak test in 2500-2999, 5500-5999 and 8500-8999 s (slab: 1000-1499 and
+2500-2999 s), the exchange between the phases against the start of each b12 run, and the motility signatures. The
+exchange criterion "particles move between slab and gas" is read from `ever_gas` and `ever_dense` rising in the
+second half of the run. For comparison, the b11 16x run gives `ever_gas` 0.34 and `ever_dense` 0.88 within 1250 s.
 
 ### Rules for the diagram
 
