@@ -25,7 +25,8 @@ matches the experiment, but the cluster sizes in it depend on the box.
 1. **b8, b9 and b10: done** (analysed 2026-12-03 and 2026-12-04, results in `COLLECTIVE_FINDINGS.md`).
 2. **Diagram from the larger boxes: done 2026-12-04** (`squares_phase_diagram.py`, `squares_map.large_table`;
    77 points, 1x version kept as `squares_phase_diagram_1x.png`).
-3. **b11 (next): split the clustered state** at phi 0.5 into finite clusters and phase separation, see "b11" below.
+3. **b11: done 2026-12-07** (split the clustered state at phi 0.5; two densities in 16x at R_T 40 um, still coarsening).
+   **b12 (next): full or arrested** at phi 0.5, R_T 40 um in 16x, from both sides, see "b12" below.
 4. **More seeds** for the borderline points of the large-box diagram (one seed per point so far), before the
    figure goes into the article.
 5. **Experiment track:** d1 and d2 in the light spot and in a wall. The light spot needs a drive
@@ -103,7 +104,7 @@ the stopped fraction there is not a final value.
 at a threshold; the lines move by at most 0.4 um. The 1x diagram stands, with better lines, and is now drawn from
 the larger boxes. Clusters at low phi are finite. The head-on stopped fraction is still rising at 1500 s.
 
-### b11: is the dense phase at phi 0.5 a phase separation? (set up 2026-12-04 in `GRIDS["b11"]`, not started)
+### b11: is the dense phase at phi 0.5 a phase separation? (set up 2026-12-04 in `GRIDS["b11"]`, runs complete)
 
 Proposed runs, in this order:
 
@@ -122,6 +123,79 @@ Order for 3 workers: each gets one long run (16x, stiff or 6000 s) and three 4x 
 
 The readings have to be written here before the runs start. A 16x run of 3000 s takes roughly half a day or more
 (estimate from b10, about 3.5 h per 4x run of 3000 s).
+
+**Status 2026-12-07:** all 12 runs complete (3000 s, 6000 s for straight). The readings below were written after the
+runs but before the density test (`validity_checks/b11.py`) was run. Already seen before writing them: L_c and E_contact
+of these runs (`COLLECTIVE_FINDINGS.md`, "Dense domains of finite size, or one domain?"), not the density peaks, the
+dense share or the largest cluster over time.
+
+Terms: dip = two-peak test at 3 l (1 = one peak); reference densities from b10 at phi 0.5, 2500-2999 s: about
+0.0-0.2 (dilute) and 0.88-0.99 (dense). Lever share f = (phi - lo) / (hi - lo).
+
+| Item | Result | Reading |
+|---|---|---|
+| 1. 16x, R_T 40 um | Two peaks at the b10 densities (within 0.1), dip <= 0.5 at 3 l and still < 0.9 at 5 l, dense share within 0.05 of f, largest cluster / N >= 0.5 or rising | Supports phase separation: same coexistence in 4x and 16x |
+| | Two peaks, but largest cluster / N well below 4x and flat over the last 1000 s | Arrested: dense domains of finite size |
+| | Two peaks and largest cluster / N still rising | Coarsening not finished: undecided, needs longer 16x runs (b12) |
+| | One peak or dip > 0.8 | No coexistence in 16x: the 4x result was a box effect |
+| 1. 16x, R_T 20 um | One peak or weak dip (> 0.8), largest cluster / N small and flat | Finite clusters, as in 4x (expected from L_c) |
+| | Two clear peaks (dip <= 0.5) | Phase separation also at 20 um: the 4x box was too small to show it |
+| 2. R_T 20 and 25 um, seeds 0 and 1 | Two peaks (dip <= 0.6) at 25 um for both seeds, not at 20 um | Change between 20 and 25 um |
+| | Only one seed at 25 um | Change at about 25 um, within the seed scatter |
+| | Neither seed at 25 um | Change between 25 and 30 um |
+| 3. Stiff contacts, random start | Two peaks, dip within the b10 seed range (0.17-0.58) | Stiffness does not decide the dense phase |
+| | One peak or dip > 0.8 | The dense phase depends on soft contacts: must be resolved before any claim |
+| 4. Lever rule, phi 0.4 and 0.6 at R_T 40 and 80 um | Peaks within 0.1 of the phi 0.5 densities and dense share within 0.05 of f | Lever rule holds at 3000 s |
+| | R_T 40 um, phi 0.4 still one peak | Not simple coexistence at 40 um, or phi 0.4 lies outside the two-phase region |
+| | Peaks move with phi | Finite clusters, not coexistence |
+| 5. phi 0.4 straight, 6000 s | Two peaks in 5500-5999 s with a dip at or below 2500-2999 s | Separation forms slowly for straight squares |
+| | Dip back to about 1 | Undecided or finite, as the slab runs suggested |
+
+**Result (2026-12-07, details in `COLLECTIVE_FINDINGS.md`, "b11"):** item 1: R_T 40 um shows the same two densities in
+16x as in 4x (dip 0.35), largest cluster still rising (0.63), so coarsening is not finished; R_T 20 um stays finite.
+Item 2: change at about 25 um, within the seed scatter. Item 3: stiffness does not decide. Item 4: peaks fixed from
+phi 0.4 to 0.6; phi 0.4 is the weak edge. Item 5: straight squares separate after about 4000 s. Open for phase
+separation: the end state of the 16x box and more seeds in 16x.
+
+### b12: full or arrested phase separation at phi 0.5, R_T 40 um? (set up 2026-12-07 in `GRIDS["b12"]`)
+
+Two runs in the 16x box, from both sides of the end state:
+
+1. **Continuation:** the b11 16x run (`b11_20261204-202036_square_phi0.50_RT40_A16_T3000`) goes on from its last
+   frame for 6000 s more, to 9000 s in all (`dense_start.make_continue_init`; the motion has no inertia, so
+   positions and headings are the whole state; only the noise stream changes). Times in the new run start at 0 and
+   are 3000 s later in the combined series.
+2. **Slab start**, 3000 s, the same start as b8 and b10 (dense slab 0.88 in a gas of 0.15, 48 % of the box).
+
+Launched by Ivan on the remote PC: `setsid nohup ./run_queue.sh b12 2 0 > /dev/null 2>&1 &` (worker 0 the
+continuation, worker 1 the slab). Needs the b11 run folder there and this code. Estimate from b11: about 17 h for
+the continuation, 9 h for the slab.
+
+Measures as in b11 (`validity_checks/b11.py`): largest cluster / N, domain length L (column L of `b11_time.csv`),
+two-peak dip at 3 and 5 l, box-scale density modes. Values at 3000 s of the b11 run: largest cluster 0.63, L 24.5 l,
+dip 0.35. A box-filling domain: largest cluster >= 0.85 and one box-scale mode >= 0.3, as in the separated 4x runs.
+
+Readings, written before the runs:
+
+| Run | Result | Reading |
+|---|---|---|
+| 1. Continuation | L at 9000 s >= 1.3 x 24.5 l (t^0.38 gives about 37 l) and the largest cluster still rising, two densities kept | No arrest up to 9000 s; the domain keeps coarsening |
+| | L and largest cluster flat (within 10 %) over the last 3000 s, below box filling, two densities kept | Arrested phase separation: domains stop at a finite size |
+| | Dip > 0.8 | The coexistence at 3000 s was a transient |
+| 2. Slab | Largest cluster / N >= 0.75 over the last 1000 s, dip <= 0.5, densities within 0.1 of 0.14 / 0.95, and the start forgotten (lattice order gone, particles move between slab and gas during the second half) | One box-sized domain is stable. It may turn to the other direction, as in b10; that still counts as one domain |
+| | Largest cluster / N < 0.5 and L falling towards the value of run 1 | The single domain breaks up: arrested |
+| | Still changing over the last 1000 s, or no exchange with the gas | Undecided (slow, or stuck) |
+
+| Both together | Reading |
+|---|---|
+| Run 1 grows, the slab stays one domain | Full phase separation at R_T 40 um, from both sides |
+| Run 1 levels off, the slab breaks up towards the same size | Arrested phase separation; the common size is the domain size |
+| Run 1 levels off below the slab | The end state depends on the start: undecided |
+| Run 1 grows, the slab breaks up | Contradiction: look at the end states before reading anything |
+
+The exchange between slab and gas needs a small extra analysis (particles keep their order in the trajectory), to be
+written while the runs go, together with the motility signatures (local speed against local density, headings at
+the interface).
 
 ### Rules for the diagram
 

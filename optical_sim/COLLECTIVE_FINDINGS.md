@@ -93,10 +93,52 @@ L_c in particle sides, random starts, against the box:
 | 0.40, straight | 1500 s | 11.5 | 15.7 | 21.7 | Grows by about 1.4 per doubling |
 
 * For one domain filling the box L_c / box would stay fixed: 0.34-0.49 in the 4x box at 3000 s, but 0.23 in the 16x
-  box at R_T 40 um. The 16x run is not there yet at 3000 s.
-* **Reading: at R_T 20 um the dense phase forms domains of finite size (arrested phase separation). At R_T 40 um and
+  box at R_T 40 um. The 16x run is not there yet at 3000 s. The b11 two-density test below now gives the same two
+  densities in 16x as in 4x at R_T 40 um, and a separated state for straight squares at 6000 s.
+* **Reading: at R_T 20 um the dense phase forms domains of finite size. (Called arrested phase separation here
+  before b11; the b11 density test shows no two densities at 20 um, in 4x or 16x, so it is a clustered fluid with
+  finite clusters, not arrested phase separation.) At R_T 40 um and
   for straight squares the domains still coarsen in the 16x box: not decided.** Bickmann et al. leave exactly this
   open: at which angular speed full phase separation gives way to arrested phase separation.
+
+### b11: two-density test at 3000 s (2026-12-07)
+
+12 runs, random start, 3000 s (phi 0.4 straight: 6000 s), seed 0 unless stated. Readings written in
+`COLLECTIVE_PLAN.md` before this test (L_c and E_contact of the runs were already known). Script
+`validity_checks/b11.py`, tables `results/validity_check/b11_time.csv` and `b11_density.csv`. The b10 runs were not
+on this machine, so b10 values below are from the table above. Dip: two-peak test (1 = one peak). Window 2500-2999 s
+unless stated. Cluster: largest cluster / N.
+
+| Run | Peaks (3 l) | Dip 3 l / 5 l | Cluster, 1250 s -> 2750 s | Reading against the plan |
+|---|---|---:|---|---|
+| phi 0.5, R_T 40 um, **16x** | 0.14 / 0.95 | 0.35 / 0.36 | 0.37 -> 0.63, rising | Same two densities as 4x (b10: 0.00-0.14 / 0.95-0.99). Not arrested, but coarsening not finished |
+| phi 0.5, R_T 20 um, **16x** | 0.32 / 0.81 | 0.93 / 1.00 | 0.28 -> 0.28, flat (4x: 0.55) | Finite clusters, as in 4x |
+| phi 0.5, R_T 20 um, 4x, seeds 0 / 1 | 0.32 / 0.85-0.92 | 0.89, 0.82 / 0.98, 0.75 | 0.55, 0.54 | No two densities |
+| phi 0.5, R_T 25 um, 4x, seeds 0 / 1 | 0.14 / 0.92; 0.32 / 0.88 | 0.44, 0.95 / 0.41, 0.89 | 0.75, 0.49 | Seed 0 separates, seed 1 does not: change at about 25 um, within the seed scatter |
+| phi 0.5, R_T 40 um, 4x, stiff, dt 0.2 ms | 0.11 / 0.92 | 0.40 / 0.36 | 0.72 -> 0.76 | Within the b10 seed range (0.17-0.58): stiffness does not decide the dense phase |
+| phi 0.4, R_T 40 um | 0.18 / 0.88 | 0.79 / 0.61 | 0.48 -> 0.54 | Two weak peaks now (one peak at 1500 s) |
+| phi 0.6, R_T 40 um | 0.04 / 0.95 | 0.29 / 0.33 | 0.89 -> 0.92 | Two peaks |
+| phi 0.4, R_T 80 um | 0.18 / 0.88 | 0.94 / 0.95 | 0.57 -> 0.53 | Barely two peaks, weaker than at 1500 s (0.88) |
+| phi 0.6, R_T 80 um | 0.11 / 0.95 | 0.36 / 0.40 | 0.88 -> 0.90 | Two peaks |
+| phi 0.4, straight, 6000 s | 0.00 / 0.99 (5500-5999 s) | 0.11 / 0.15 (2500-2999 s: 0.70 / 0.81) | 0.66 -> 0.42 -> 0.92 at 5750 s | Separates slowly: one box-sized domain (mode 0.44) after about 4000 s. rho_disp still rising (4.58) |
+
+* **Lever rule at 3000 s.** The peaks stay at about 0.0-0.2 and 0.88-0.99 from phi 0.4 to 0.6 at R_T 40 and 80 um. Dense
+  share against f = (phi - lo) / (hi - lo): 0.28 / 0.31, 0.43 / 0.44 (16x), 0.56 / 0.62 at R_T 40 um; 0.29 / 0.31,
+  0.56 / 0.58 at R_T 80 um. Within 0.05 except phi 0.6 at R_T 40 um (0.055). The share alone does not discriminate:
+  runs with one peak also give a share close to f (phi 0.4, R_T 40 um at 1000-1499 s: 0.29), so the fixed peaks are
+  the part that counts.
+* **Domains are now larger than the measuring disks:** in the 16x run at R_T 40 um the dip is the same at 3 l and 5 l
+  (0.35, 0.36). At 1500 s it was 0.74 and 0.98.
+* **phi 0.4 is the weak edge.** At R_T 80 um it got weaker between 1500 and 3000 s; at R_T 40 um it got stronger.
+  phi 0.4 is close to the dilute side of the two-phase region at both radii.
+
+**Conclusion: for R_T >= 30 um (from about 25 um, depending on the seed) and for straight squares, the dense phase is
+a coexistence of two densities. It has the same densities in the 4x and 16x boxes, does not depend on the start or on
+the contact stiffness, and keeps its densities when phi changes. At R_T 20 um the clusters stay finite in the 16x box.
+What is still missing for phase separation: the 16x run at R_T 40 um is still coarsening at 3000 s (largest cluster
+0.63 and rising), so the final state in the large box is not reached, and there is one seed per point in 16x.** The
+reading in the plan that covers this case was written twice (">= 0.5 or rising" supports, "still rising" undecided);
+both apply: arrest is ruled out up to 3000 s, the end state is not shown.
 
 ### Limits of the new rule
 

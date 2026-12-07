@@ -70,3 +70,29 @@ def make_slab_init(core, r, phi_dense=PHI_DENSE, phi_dilute=PHI_DILUTE, max_trie
     init.__name__ = "squares_slab_init"
     init.spec = {"phi_dense": phi_dense, "phi_dilute": phi_dilute, "slab": "spans y, centred in x"}
     return init
+
+
+def make_continue_init(src_dir, results_dir=None):
+    """Start from the last saved frame of an earlier run (b12: extend the 16x run of b11).
+
+    The dynamics are overdamped, so positions and headings are the whole state: the run goes on exactly
+    from there, except for the noise, which uses the key seed + 1 instead of seed (the earlier run used
+    seed). The saved frame is the state at the end of the last sample, in float32 as simulated with
+    OPTSIM_X64=0. Times in the new run start at 0; ``spec["t_offset_s"]`` is the time of the start frame."""
+    from pathlib import Path
+    src_dir = Path(src_dir)
+    z = np.load(src_dir / "trajectory.npz")
+    c, a, box_src = np.asarray(z["centers"][-1]), np.asarray(z["angles"][-1]), float(z["box"])
+    t_src = float(len(z["centers"]))                             # 1 s per sample in these grids
+    rel = src_dir.relative_to(results_dir) if results_dir else src_dir
+
+    def init(n_particles, box, seed):
+        if n_particles != len(c):
+            raise ValueError(f"{n_particles} particles, source has {len(c)}")
+        if abs(box - box_src) > 1e-6 * box:
+            raise ValueError(f"box {box}, source has {box_src}")
+        return rigid_body.RigidBody(jnp.asarray(c), jnp.asarray(a)), random.PRNGKey(seed + 1)
+
+    init.__name__ = "continue_init"
+    init.spec = {"continued_from": str(rel), "t_offset_s": t_src, "noise_key": "seed + 1"}
+    return init

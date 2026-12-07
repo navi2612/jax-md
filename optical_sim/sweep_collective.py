@@ -34,6 +34,7 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid b9           # squares: the R_T-phi map in larger boxes, plus boundary points
     python sweep_collective.py --grid b10          # squares: both starts against R_T at phi 0.5, stiffness check
     python sweep_collective.py --grid b11          # squares: phi 0.5 in 16x boxes, R_T 20-25 um, lever rule at phi 0.4/0.6
+    python sweep_collective.py --grid b12          # squares: phi 0.5, R_T 40 um, 16x: b11 run continued, and a slab start
     python sweep_collective.py --grid lin --dry   # list the runs only
 
 ``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
@@ -51,7 +52,7 @@ import traceback
 import numpy as np
 
 import spheropolygon as S
-from dense_start import make_slab_init
+from dense_start import make_continue_init, make_slab_init
 from force_provenance import describe_run
 from render_swarm import make_video
 from runs import RESULTS_DIR, save_run
@@ -79,19 +80,23 @@ TARGET_FRAMES = 300
 
 # --- grids -------------------------------------------------------------------
 def circle(kind, phi, rt_um, seed=SEED, area=1, T=T_TOTAL, start="random", stiff=1,
-           dt=DT):
+           dt=DT, source=None):
     """area: box area in units of the light-field area (4 -> twice the side).
     T: simulated time [s]; only labelled when it differs from T_TOTAL.
-    start: "random" (uniform) or "slab" (dense slab, squares only; dense_start.py).
+    start: "random" (uniform), "slab" (dense slab, squares only; dense_start.py) or "continue"
+    (last frame of an earlier run; source = (folder, prefix, label) of that run).
     stiff: contact stiffness in units of spheropolygon.K_CONTACT; dt: time step [s]."""
     rt = "inf" if np.isinf(rt_um) else f"{rt_um:g}"
     phi_s = f"{phi:.2f}" if round(phi, 2) == phi else f"{phi:.3f}"   # 0.175 stays 0.175
     label = f"{kind}_phi{phi_s}_RT{rt}" + (f"_s{seed}" if seed != SEED else "") \
         + (f"_A{area:g}" if area != 1 else "") + (f"_T{T:g}" if T != T_TOTAL else "") \
-        + ("_slab" if start == "slab" else "") \
+        + ("_slab" if start == "slab" else "") + ("_cont" if start == "continue" else "") \
         + (f"_k{stiff:g}" if stiff != 1 else "") + (f"_dt{dt * 1e3:g}ms" if dt != DT else "")
+    if (start == "continue") != (source is not None):
+        raise ValueError("start='continue' needs source, and only it")
     return {"kind": kind, "phi": phi, "drive": "circle", "R_T_um": rt_um, "seed": seed,
-            "area": area, "T": T, "start": start, "stiff": stiff, "dt": dt, "label": label}
+            "area": area, "T": T, "start": start, "stiff": stiff, "dt": dt, "label": label,
+            **({"source": source} if source else {})}
 
 
 def linear(phi, lam, kappa, kind="square"):
@@ -258,6 +263,18 @@ GRIDS["b11"] = ("collective_b11", "b11",
                 + [circle("square", p, rt, area=4, T=SLAB_T) for rt in (40.0, 80.0) for p in (0.4, 0.6)]
                 + [circle("square", 0.4, np.inf, area=4, T=LONG_T)])
 
+# b12 (2026-12-07): full or arrested phase separation at phi 0.5, R_T 40 um, in the 16x box, from both sides.
+# b11: the 16x run has the same two densities as 4x (dip 0.35), but its largest cluster is still rising at 3000 s
+# (0.63 of N) and the domain length grows as about t^0.38; a box-filling domain would take about 15000 s.
+#   1. the b11 16x run continued from its last frame for 6000 s more (9000 s in all): does the domain keep growing
+#      or level off? Needs results/collective_b11/b11_*_square_phi0.50_RT40_A16_T3000 on the machine that runs it.
+#   2. the same point from a dense slab (dense_start.py), 3000 s: does one box-sized domain stay one domain?
+# 2 workers on one GPU: the continuation costs about twice the slab run.
+GRIDS["b12"] = ("collective_b12", "b12",
+                [circle("square", 0.5, 40.0, area=16, T=6000.0, start="continue",
+                        source=("collective_b11", "b11", "square_phi0.50_RT40_A16_T3000")),
+                 circle("square", 0.5, 40.0, area=16, T=SLAB_T, start="slab")])
+
 
 def done(out_dir, prefix, label):
     return any((d / "trajectory.npz").exists()
@@ -318,8 +335,20 @@ def run_one(pt, out_dir, prefix, grid):
 
     dt, k = pt.get("dt", DT), pt.get("stiff", 1) * S.K_CONTACT
 
-    slab = pt.get("start") == "slab"
-    init = make_slab_init(core, r) if slab else S.make_init(core, r)
+    start = pt.get("start", "random")
+    if start == "continue":
+        folder, src_prefix, src_label = pt["source"]
+        src = sorted(d for d in (RESULTS_DIR / folder).glob(f"{src_prefix}_*_{src_label}")
+                     if (d / "trajectory.npz").exists())
+        if len(src) != 1:
+            raise FileNotFoundError(f"need exactly one finished run {folder}/{src_prefix}_*_{src_label}, "
+                                    f"found {len(src)}")
+        init = make_continue_init(src[0], RESULTS_DIR)
+    elif start == "slab":
+        init = make_slab_init(core, r)
+    else:
+        init = S.make_init(core, r)
+    slab = start in ("slab", "continue")             # starts that carry a start_spec
     runner = make_runner(n_particles=N, sigma=S.SIDE / 3, box=box, drive_fn=drive_fn,
                          interaction_fn=S.make_interaction(shapes, None, k=k),
                          wall_fn=None, init=init, dt=dt,
