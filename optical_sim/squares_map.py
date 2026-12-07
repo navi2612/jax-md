@@ -14,11 +14,17 @@ The old "giant cluster" (largest cluster >= 50 % of N) and "percolated" states a
 first depends on the box size. Whether a cluster grows with the box is shown in panel (e) instead,
 from runs at 1x, 4x and 16x the area (b1, b4, b5, b6, b7). Panel (f) is the 6000 s runs (b7).
 A dot marks cells where moving one threshold by 15 % changes the state, or where seeds disagree.
+
+The main diagram (``squares_phase_diagram.py``, larger boxes) uses another rule since 2026-12-07,
+``classify_dense``: head-on pairs as above, a dense phase where the contact energy per loaded contact
+is >= 1.3 F^2 / (2k), fluid otherwise. The rule above (``classify``, ``TH``) is kept for this 1x
+figure and ``states_explained.py``.
 """
 import os
 os.environ.setdefault("JAX_PLATFORMS", "cpu")
 os.environ.setdefault("OPTSIM_X64", "0")
 
+import json
 from pathlib import Path
 
 import matplotlib
@@ -29,6 +35,7 @@ import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap, Normalize, TwoSlopeNorm
 from matplotlib.patches import Rectangle
 
+import analysis as A
 import spheropolygon as S
 from continuous_map_draft import BLUE, ORANGE, PHIS, RTS, S_CMAP, load
 from runs import RESULTS_DIR, load_run
@@ -52,10 +59,37 @@ def classify(r, th=TH):
     return "C" if r["rho_disp"] >= th["rho_disp"] else "E"
 
 
-def soft(r):
+def soft(r, rule=classify, th=TH):
     """True if moving one threshold by MARGIN (15 %) changes the state."""
-    s = classify(r)
-    return any(classify(r, {**TH, k: TH[k] * (1 + sg * MARGIN)}) != s for k in TH for sg in (-1, 1))
+    s = rule(r, th)
+    return any(rule(r, {**th, k: th[k] * (1 + sg * MARGIN)}) != s for k in th for sg in (-1, 1))
+
+
+# Rule of the main diagram since 2026-12-07. The contact energy follows Bickmann et al.
+# (arXiv:2010.05262), who mark motility-induced phase separation of circle swimmers by the potential
+# energy per particle. Taken per loaded contact, it does not grow with the density through the number
+# of contacts; in units of E0 = F^2 / (2k), one contact term holding one particle's push, the run with
+# 4x stiffer contacts lies within the seed scatter. Free collisions give about 0.5. 1.3 lies in the jump:
+# no map point has a value between 1.20 and 1.40. In dense domains it grows with the box and with time,
+# so the dense region of the 1500 s map is a lower bound.
+TH_DENSE = {"stopped": 0.25, "head_on": 0.3, "E_contact": 1.3}
+STATES_DENSE = {"F": "Fluid", "P": "Head-on pairs", "D": "Dense phase"}
+STRUCT_COLS = ["L_c", "L_c_box", "E_pot", "E_contact", "z_loaded", "E_pot_q1", "E_pot_q4", "cl1_frac"]
+
+
+def classify_dense(r, th=TH_DENSE):
+    if r["stopped"] >= th["stopped"] and r["head_on"] >= th["head_on"]:
+        return "P"
+    return "D" if r["E_contact"] >= th["E_contact"] else "F"
+
+
+def structure_of(run_dir):
+    """The STRUCT_COLS of a run's structure.json (``python analysis.py --structure <batch>``)."""
+    s = json.loads((Path(run_dir) / "structure.json").read_text())
+    if s.get("version") != A.STRUCT_VERSION:
+        raise RuntimeError(f"{Path(run_dir).name}: structure.json is version {s.get('version')}, "
+                           f"run python analysis.py --structure on its batch")
+    return {k: s[k] for k in STRUCT_COLS}
 
 
 def table():
@@ -85,8 +119,9 @@ def map_area(phi):
 
 def large_table():
     """-> one row per (phi, R_T) in the box of map_area(phi): the summary.csv values (means over
-    750-1500 s) plus stopped and head_on from state_diagrams.measure_run, state and borderline (15 %
-    threshold rule only: one seed per point). measure_run is slow, so its results are kept in
+    750-1500 s), stopped and head_on from state_diagrams.measure_run, STRUCT_COLS from structure.json,
+    state and borderline of ``classify_dense`` (15 % threshold rule only: one seed per point) and
+    ``state_rho``, the state of the old rule. measure_run is slow, so its results are kept in
     LARGE_MEASURES and only runs missing there are measured."""
     from concurrent.futures import ProcessPoolExecutor
     from state_diagrams import measure_run
@@ -108,11 +143,41 @@ def large_table():
     s = s[np.isfinite(s.R_T) & (s.area == s.phi.map(map_area))]
     if s.duplicated(["phi", "R_T"]).any():
         raise RuntimeError(f"two runs for one point: {s[s.duplicated(['phi', 'R_T'], keep=False)].run.tolist()}")
-    t = s[["phi", "R_T", "area", "N", "rho_disp", "stopped", "head_on", "cl_max", "S_k0", "batch", "run"]]
+    s = pd.concat([s, pd.DataFrame([structure_of(RESULTS_DIR / b / r) for b, r in zip(s.batch, s.run)],
+                                   index=s.index)], axis=1)
+    t = s[["phi", "R_T", "area", "N", "rho_disp", "stopped", "head_on", "cl_max", "S_k0", *STRUCT_COLS,
+           "batch", "run"]]
     t = t.sort_values(["phi", "R_T"]).reset_index(drop=True)
-    t["state"] = [classify(r) for _, r in t.iterrows()]
-    t["borderline"] = [soft(r) for _, r in t.iterrows()]
+    t["state"] = [classify_dense(r) for _, r in t.iterrows()]
+    t["borderline"] = [soft(r, classify_dense, TH_DENSE) for _, r in t.iterrows()]
+    t["state_rho"] = [classify(r) for _, r in t.iterrows()]
     return t
+
+
+LONG_BATCHES = ("collective_b10", "collective_b11")
+
+
+def long_table():
+    """The 3000 s random starts at points of the map box (b10, b11; standard contacts): the same
+    measures over 1500-3000 s and the state of ``classify_dense``, one row per run."""
+    from concurrent.futures import ProcessPoolExecutor
+    from state_diagrams import measure_run
+    rows = []
+    for b in LONG_BATCHES:
+        for d in sorted((RESULTS_DIR / b).glob("*/structure.json")):
+            s = json.loads(d.read_text())
+            rt = s["R_T_um"]
+            if (s["kind"] != "square" or "slab" in s["run"] or "_k4" in s["run"] or rt is None
+                    or not np.isfinite(rt) or s["area_factor"] != map_area(s["phi"])):
+                continue
+            rows.append({"phi": round(s["phi"], 3), "R_T": round(rt, 2), "seed": s["seed"], "batch": b,
+                         "run": s["run"], **structure_of(d.parent)})
+    t = pd.DataFrame(rows)
+    with ProcessPoolExecutor(8) as ex:
+        q = list(ex.map(measure_run, [RESULTS_DIR / b / r for b, r in zip(t.batch, t.run)]))
+    t["stopped"], t["head_on"] = [a for a, _ in q], [b for _, b in q]
+    t["state"] = [classify_dense(r) for _, r in t.iterrows()]
+    return t.sort_values(["phi", "R_T", "seed"]).reset_index(drop=True)
 
 
 def box_scaling():

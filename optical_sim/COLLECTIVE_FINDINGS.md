@@ -1,10 +1,126 @@
 # Observed collective effects
 
-**Status 2026-12-04: the section "Current state" comes first and holds.** The sections after it are from
-2026-11-18 and 2026-11-19. Their numbers stand, but their state names and some of their readings are
-replaced (see "What changed").
+**Status 2026-12-07: the section "Current state (2026-12-07)" comes first and holds.** It replaces the state
+rule of the section of 2026-12-04 (rho_disp >= 1, states even and clustered); the measurements of that
+section stand. The sections after it are from 2026-11-18 and 2026-11-19. Their numbers stand, but their state
+names and some of their readings are replaced (see "What changed").
+
+## Current state (2026-12-07): dense phase and fluid instead of clustered and even
+
+The supervisor considered the clustering rule rho_disp >= 1 not ideal. The papers he gave are in `articles/`, all
+from the Wittkowski group (Münster). The closest to our system is Bickmann et al., "Analytical approach to chiral
+active systems: suppressed phase separation of interacting Brownian circle swimmers" (arXiv:2010.05262,
+`articles/2010.05262v1.pdf`).
+
+### Why rho_disp >= 1 was dropped
+
+* **1 is the reference for points, not for particles.** A passive fluid of particles with area has smaller density
+  fluctuations, and how much smaller depends on phi. Low-k S of passive equal-area hard disks
+  (`results/validity_check/hard_baseline.json`): 0.70, 0.37, 0.17, 0.045 at phi 0.1, 0.25, 0.4, 0.6. Our S_k0 at
+  R_T 10 um, on the old even / clustered line: 0.98 at phi 0.1 (1.4x passive), 0.73 at phi 0.6 (16x passive).
+* **The old line is a threshold crossing, not a feature.** rho_disp rises smoothly with R_T at every phi, and the
+  line at R_T about 10 um is where it crosses 1. Neither measure below changes there.
+* **One cell size, no length.** rho_disp cannot tell finite clusters from one dense domain.
+
+### The two new measures (`analysis.analyze_structure`, cache version 2)
+
+**1. Energy per loaded contact.** The contact energy of the model, 1/2 k max(0, 2r - d)^2 over all vertex-edge
+terms, summed per touching pair:
+
+    E_contact = (sum of the pair energies) / (number of pairs with energy > 0),   in units of E0 = F^2 / (2k)
+
+E0 is the energy of one contact term that holds one particle's push. Free collisions give about 0.5 (0.42-0.67 at
+every point with phi <= 0.25). Above 1 a contact holds more than one particle's push: pressure inside dense
+domains. Bickmann et al. build a contact graph with the pair energy as edge weight and use the energy per particle
+E_pot / N to mark motility-induced phase separation of circle swimmers. They argue against L_c (circle-swimmer
+clusters rotate, break and re-form; L_c cannot tell dense packing from a pressed cluster) and against the largest
+cluster (depends on the box). Per contact rather than per particle, because E_pot / N also rises with the number
+of contacts: phi 0.6, R_T 5 um gives 0.92, close to the 1.2 of clustered runs at phi 0.5, R_T 15 um.
+
+**2. Characteristic length** (Stenhammar et al., Soft Matter 10, 1489 (2014); used for the state diagrams of the
+2D and 3D papers in `articles/`):
+
+    L_c = 2 pi * integral S(k) dk / integral k S(k) dk,   |k| from 2 pi / box to pi / l
+
+S(k) of the second half, averaged in shells of width 2 pi / box. pi / l is the papers' cutoff (pi / sigma, about
+the first minimum of S). A flat S(k) gives about 4 l. For finite clusters L_c levels off when the box grows; for
+one domain filling the box it grows in proportion to the box.
+
+### The rule
+
+| State | Condition |
+|---|---|
+| P, head-on pairs | stopped >= 0.25 **and** head_on >= 0.30 (unchanged) |
+| D, dense phase | otherwise, E_contact >= 1.3 |
+| F, fluid | otherwise |
+
+* **Why 1.3.** No map point has a value between 1.20 and 1.40. The jump coincides with a jump in L_c: phi 0.5,
+  9.7 to 14.6 l from R_T 15 to 20 um; phi 0.6, 9.5 to 14.4 l from 10 to 12.5 um. 1.3 is a choice inside this gap; a
+  point is borderline when moving a threshold by 15 % changes its state.
+* **No line between even and clustered.** How clustered the fluid is shows as the colour of the diagram (L_c),
+  without a threshold.
+
+### The diagram (2026-12-07)
+
+Figure: `results/state_diagrams/squares_phase_diagram.png` (copy in `figures/state_diagrams/`). Table:
+`squares_large_box_table.csv` (new columns L_c, E_pot, E_contact, z_loaded, state_rho = state of the old rule).
+Same 77 runs as on 2026-12-04 (16x box for phi <= 0.25, 4x above, 1500 s, seed 0).
+
+**51 fluid, 17 head-on pairs, 9 dense phase, 14 borderline.** Against the old rule: the 17 head-on points are the
+same, the 21 even points are fluid, the 39 clustered points split into 30 fluid and 9 dense.
+
+* **Dense phase:** phi 0.6 at R_T >= 12.5 um, phi 0.5 at R_T >= 20 um, phi 0.45 at 40 um. Borderline on the
+  energy: phi 0.6 at 9.25 and 10 um (1.16, 1.17), phi 0.5 at 20 and 40 um (1.40, 1.47), phi 0.4 at 80 um (1.20).
+* **The lower edge of the dense region rises as the circles get tighter:** phi about 0.42 at R_T 40-80 um, 0.5 at
+  20 um, 0.55 at 12.5-15 um, 0.6 at 10 um. Bickmann et al. predict this trend for circle swimmers (the spinodal
+  moves to higher density as the angular speed grows, the critical density stays fixed).
+* **3000 s runs** (b10, b11; random start, standard contacts, values over 1500-3000 s,
+  `squares_long_runs.csv`): all 12 at map points are dense. Two map points change: phi 0.4 at R_T 40 um
+  (E_contact 1.07 at 1500 s, 1.43 at 3000 s) and 80 um (1.20, 1.68). The figure marks them. So the 1500 s map
+  gives too small a dense region at phi 0.4. phi 0.5 at R_T 20 um seed 0 is just above the threshold (1.305).
+
+### Dense domains of finite size, or one domain?
+
+L_c in particle sides, random starts, against the box:
+
+| phi, R_T | Run | 1x | 4x | 16x | Reading |
+|---|---|---:|---:|---:|---|
+| 0.40, 20 um | 1500 s | 8.8-11.2 (3 seeds) | 9.8 | 10.3 | Levels off: finite clusters (fluid) |
+| 0.50, 15 um | 1500 s | 7.7-9.5 (3 seeds) | 9.7 | 11.2 | Levels off: finite clusters (fluid) |
+| 0.50, 20 um | 3000 s | | 14.7 / 18.0 (seeds 0 / 1) | 18.5 | About levels off: dense domains of finite size |
+| 0.50, 40 um | 1500 s | 12.8 | 17.2 | 21.8 | Grows by about 1.3 per doubling of the box side |
+| 0.50, 40 um | 3000 s | | 34.5 / 24.2 (seeds 0 / 1) | 31.9 | 16x not above 4x; still rising in time |
+| 0.40, straight | 1500 s | 11.5 | 15.7 | 21.7 | Grows by about 1.4 per doubling |
+
+* For one domain filling the box L_c / box would stay fixed: 0.34-0.49 in the 4x box at 3000 s, but 0.23 in the 16x
+  box at R_T 40 um. The 16x run is not there yet at 3000 s.
+* **Reading: at R_T 20 um the dense phase forms domains of finite size (arrested phase separation). At R_T 40 um and
+  for straight squares the domains still coarsen in the 16x box: not decided.** Bickmann et al. leave exactly this
+  open: at which angular speed full phase separation gives way to arrested phase separation.
+
+### Limits of the new rule
+
+* **E_contact grows with time and box inside dense domains:** phi 0.5, R_T 40 um: 1.41, 1.47, 1.85 in the 1x, 4x,
+  16x box (1500 s); 2.55-4.95 in the 4x box at 3000 s. In the fluid it does not depend on the box (phi 0.5, R_T
+  15 um: 0.90-1.03 in all boxes). The dense region of the 1500 s map is a lower bound.
+* **Stiffness:** the run with 4x stiffer contacts (b11) gives E_contact 3.30, between the two seeds of the soft
+  contacts (2.55, 4.95). Within the scatter, but one run.
+* One seed per point; 1.3 is a choice inside the gap.
+* The formulas of Bickmann et al. (D_R,eff = D_R (1 + omega*^2), the critical Pe) hold for omega* = omega / D_R up to
+  about 1. Ours is 58-930 (R_T 80 to 5 um), and their critical Pe would be about 1.4e5 at R_T 80 um against our
+  Pe of about 2700, i.e. no motility-induced phase separation at all. Only the trends carry over.
+
+### Scripts
+
+* `python analysis.py --structure results/collective_b<n> 12`: adds E_pot, E_contact, z_loaded, L_c (and per-quarter
+  values; time series in `structure.npz`). Recomputed for b1-b11 on 2026-12-07; the earlier values are unchanged.
+* `squares_map.classify_dense`, `large_table`, `long_table`; `squares_phase_diagram.py` draws the figure.
+* The old rule (`squares_map.classify`) is still used by the 1x figures `squares_map.png` and `states_explained.png`.
 
 ## Current state (2026-12-04)
+
+**Replaced on 2026-12-07:** the rule and the diagram of this section (rho_disp >= 1, states even and clustered).
+The measurements and readings below stand.
 
 ### The three states
 

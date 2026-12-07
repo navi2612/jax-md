@@ -9,7 +9,8 @@ minimum image.
     python analysis.py results/collective_b1/b1_...    # one run
     python analysis.py --structure results/collective_b6 [workers]  # -> structure_summary.csv
 
-``--structure`` adds the measures that tell finite clusters from phase separation (see
+``--structure`` adds the measures that tell finite clusters from phase separation, the contact
+energy per particle and per contact, and the characteristic length L_c (see
 ``analyze_structure``). It has its own cache (``structure.json``, ``structure.npz``) and
 version, so the observables below are not recomputed.
 
@@ -100,6 +101,31 @@ def contacts(x, th, box, core, r, tol):
     d -= box * np.round(d / box)
     gap = core_gap(core, xw[i], xw[i] + d, th[i], th[j])
     return pairs[gap < 2 * r + tol]
+
+
+def pair_energy(x, th, box, core, r, k):
+    """Contact energy of one frame as the model defines it (``spheropolygon.make_interaction``):
+    1/2 k max(0, 2 r - d)^2 summed over vertex(i)-edge(j) and vertex(j)-edge(i) of every pair, a
+    disk-disk pair counted once. -> (total energy [J], number of pairs with energy > 0)."""
+    x = np.asarray(x, float)
+    th = np.asarray(th, float)
+    reach = np.linalg.norm(core, axis=1).max() + r
+    xw = np.mod(x, box)
+    xw[xw >= box] = 0.0
+    pairs = cKDTree(xw, boxsize=box).query_pairs(2 * reach, output_type="ndarray")
+    if len(pairs) == 0:
+        return 0.0, 0
+    i, j = pairs.T
+    d = xw[j] - xw[i]
+    d -= box * np.round(d / box)
+    Vi, Vj = _rot(core, th[i]), d[:, None] + _rot(core, th[j])
+    Ei, Ej = np.roll(Vi, -1, axis=1), np.roll(Vj, -1, axis=1)
+    gap = np.concatenate([_point_seg(Vi[:, :, None], Vj[:, None], Ej[:, None]).reshape(len(i), -1),
+                          _point_seg(Vj[:, :, None], Vi[:, None], Ei[:, None]).reshape(len(i), -1)], 1)
+    e = 0.5 * k * (np.maximum(2 * r - gap, 0.0) ** 2).sum(1)
+    if len(core) == 1:                      # both directions see the same vertex-vertex term
+        e *= 0.5
+    return float(e.sum()), int((e > 0).sum())
 
 
 def clusters(n, pairs):
@@ -308,9 +334,9 @@ def summarize_dir(batch_dir, workers=1, **kw):
 
 
 # --------------------------------------------------------------------------
-# structure: finite clusters vs phase separation (2026-11-25/26)
+# structure: finite clusters vs phase separation (2026-11-25/26), contact energy and L_c (2026-12-07)
 # --------------------------------------------------------------------------
-STRUCT_VERSION = 1
+STRUCT_VERSION = 2
 BIG_CLUSTER = 50                 # particles; "big" cluster for the cluster count
 PHI_BINS = np.linspace(0.0, 1.2, 61)
 
@@ -351,6 +377,20 @@ def structure_factor_radial(x, box, k_max):
     return kn, s
 
 
+def characteristic_length(kn, sk, box):
+    """L_c = 2 pi int S dk / int k S dk (Stenhammar et al., Soft Matter 10, 1489 (2014)) from S at the
+    box wavevectors of norm kn (frames may be pooled), averaged in shells of width 2 pi / box. The
+    integral runs from 2 pi / box to the largest kn given (pi / l in analyze_structure, about the first
+    minimum of S). A flat S(k) gives 4 pi / (k_max + k_min), about 4 l."""
+    dk = 2 * np.pi / box
+    n = np.rint(np.asarray(kn) / dk).astype(int)
+    cnt = np.bincount(n)
+    m = cnt > 0
+    s = np.bincount(n, sk)[m] / cnt[m]
+    k = np.bincount(n, kn)[m] / cnt[m]
+    return float(2 * np.pi * s.sum() / (k * s).sum())
+
+
 def analyze_structure(run_dir, t_from=0.5, stride_s=25.0, sk_stride_s=75.0, tol=0.02e-6):
     """Measures that separate finite clusters from phase separation. They need no
     threshold of ours except BIG_CLUSTER and are compared between box sizes:
@@ -370,6 +410,20 @@ def analyze_structure(run_dir, t_from=0.5, stride_s=25.0, sk_stride_s=75.0, tol=
     ``ell_peak``       2 pi / k at the maximum of S(k), in body sizes l; ``S_peak`` its value;
                        ``S_kmin`` S at the smallest k. A peak inside the box
                        (S_kmin < S_peak) means a cluster size of its own
+    ``L_c``            characteristic length 2 pi int S dk / int k S dk [l] (Stenhammar et al.
+                       2014), from S(k) of the second half, |k| from 2 pi / box to pi / l. About
+                       4 l for a flat S(k); levels off at the cluster spacing for finite clusters,
+                       grows with the box for phase separation. ``L_c_box`` = L_c / box;
+                       ``L_c_q1..q4`` mean of single-frame values in each quarter of the run
+    ``E_pot``          contact energy per particle, second half, in units of E0 = F^2 / (2 k): the
+                       energy of one vertex-edge term holding the active force F. It is the
+                       summed edge weight of the contact graph of Bickmann et al. (arXiv:2010.05262)
+                       divided by N. ``E_pot_q1..q4`` per quarter of the run
+    ``E_contact``      energy per loaded contact (pair with energy > 0) [E0]. Free collisions give
+                       about 0.5; above 1 a contact holds more than one particle's push, i.e.
+                       pressure inside dense domains. Box-independent in the fluid; in dense
+                       domains it grows with the box and with time
+    ``z_loaded``       loaded contacts per particle
     """
     run_dir = Path(run_dir)
     run = load_run(run_dir)
@@ -381,25 +435,36 @@ def analyze_structure(run_dir, t_from=0.5, stride_s=25.0, sk_stride_s=75.0, tol=
     l = S.SIDE
     stride = max(1, int(round(stride_s / dt_s)))
     late = int(t_from * T)
+    k_spring = float(meta.get("interaction", {}).get("k_N_per_m", S.K_CONTACT))
+    E0 = float(meta["F_N"]) ** 2 / (2 * k_spring)
 
     t, cmax, c1, c2, nbig, hist = [], [], [], [], [], np.zeros(len(PHI_BINS) - 1)
+    epot, e_late, n_late = [], [], []
     for f in range(0, T, stride):
         sz = np.sort(np.bincount(clusters(N, contacts(X[f], TH[f], box, core, r, tol))))[::-1]
+        e, n_loaded = pair_energy(X[f], TH[f], box, core, r, k_spring)
         t.append(f * dt_s)
         cmax.append(int(sz[0]))
+        epot.append(e / (N * E0))
         if f >= late:
+            e_late.append(e)
+            n_late.append(n_loaded)
             c1.append(sz[0])
             c2.append(sz[1] if len(sz) > 1 else 0)
             nbig.append(int((sz >= BIG_CLUSTER).sum()))
             phi_loc = voronoi_local_phi(X[f], box, S.AREA)
             hist += np.histogram(np.clip(phi_loc, 0, PHI_BINS[-1] - 1e-9), PHI_BINS)[0]
 
-    kn, sk = [], []
-    for f in range(late, T, max(1, int(round(sk_stride_s / dt_s)))):
+    kn, sk, t_sk, lc_t = [], [], [], []
+    for f in range(0, T, max(1, int(round(sk_stride_s / dt_s)))):
         a, b = structure_factor_radial(np.mod(X[f], box), box, 2 * np.pi / (2 * l))
-        kn.append(a)
-        sk.append(b)
+        t_sk.append(f * dt_s)
+        lc_t.append(characteristic_length(a, b, box) / l)
+        if f >= late:
+            kn.append(a)
+            sk.append(b)
     kn, sk = np.concatenate(kn), np.concatenate(sk)
+    L_c = characteristic_length(kn, sk, box)
     edges = np.geomspace(kn.min() * 0.99, kn.max() * 1.001, 30)
     idx = np.digitize(kn, edges)
     filled = [i for i in range(1, len(edges)) if (idx == i).any()]
@@ -424,16 +489,24 @@ def analyze_structure(run_dir, t_from=0.5, stride_s=25.0, sk_stride_s=75.0, tol=
         "dense_frac": float(hist[centres > 0.7].sum() / hist.sum()),
         "ell_peak": float(2 * np.pi / (k_b[ip] * l)), "S_peak": float(s_b[ip]),
         "S_kmin": float(s_b[0]), "ell_box": box / l,
+        "L_c": L_c / l, "L_c_box": L_c / box,
+        **{f"L_c_q{i + 1}": float(v.mean()) for i, v in enumerate(np.array_split(np.asarray(lc_t), 4))},
+        "E_pot": float(np.mean(e_late)) / (N * E0),
+        "E_contact": float(np.sum(e_late)) / max(int(np.sum(n_late)), 1) / E0,
+        "z_loaded": 2 * float(np.mean(n_late)) / N,
+        **{f"E_pot_q{i + 1}": float(v.mean()) for i, v in enumerate(np.array_split(np.asarray(epot), 4))},
         "version": STRUCT_VERSION,
     }
     series = {"t": np.asarray(t), "cl_max_abs": cmax, "phi_bins": PHI_BINS, "phi_hist": hist,
-              "k": k_b, "S_k": s_b}
+              "k": k_b, "S_k": s_b, "E_pot": np.asarray(epot), "t_sk": np.asarray(t_sk),
+              "L_c": np.asarray(lc_t)}
     return summary, series
 
 
 STRUCT_KEYS = ["batch", "kind", "drive_kind", "design", "phi", "R_T_um", "seed", "area_factor",
                "N", "box_l", "cl1", "cl2", "cl1_frac", "cl1_cl2", "n_big", "cl1_q1", "cl1_q2",
-               "cl1_q3", "cl1_q4", "dense_frac", "ell_peak", "S_peak", "S_kmin", "run"]
+               "cl1_q3", "cl1_q4", "dense_frac", "ell_peak", "S_peak", "S_kmin", "L_c", "L_c_box",
+               "L_c_q1", "L_c_q4", "E_pot", "E_contact", "z_loaded", "E_pot_q1", "E_pot_q4", "run"]
 
 
 def _structure_and_cache(d):

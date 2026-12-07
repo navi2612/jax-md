@@ -128,8 +128,9 @@ The readings have to be written here before the runs start. A 16x run of 3000 s 
 * Style: one diagram with one symbol per simulated point, shaded regions, lines and snapshots
   (`squares_phase_diagram.py`). `squares_map.py` is the supporting figure and
   `states_explained.py` shows how the states are measured.
-* Three states only (head-on pairs, clustered, even). The definitions are in `COLLECTIVE_FINDINGS.md`.
-  S(k->0) is not used any more.
+* Three states only (since 2026-12-07: head-on pairs, dense phase, fluid; before: head-on pairs, clustered,
+  even). The definitions are in `COLLECTIVE_FINDINGS.md`. S(k->0) and rho_disp >= 1 are not used any more.
+  The colour of the diagram is the characteristic length L_c; how clustered the fluid is has no line.
 * The `design_ga` values are excluded. The turning radius may be varied, the alignment strength is not a
   real knob. The origin of every force is recorded in `metadata.json`.
 * `results/` is not in git. Copy the figures and tables to `figures/state_diagrams/` after each new version

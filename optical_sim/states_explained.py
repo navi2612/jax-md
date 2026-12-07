@@ -17,9 +17,10 @@ import analysis as A
 import spheropolygon as S
 from runs import RESULTS_DIR, load_run
 from squares_map import OUT, RTS, TH, table
-from squares_phase_diagram import ST
 from state_diagrams import GRID, INK, MUTED, STOPPED, WINDOW_S
 
+# states of the old rule (squares_map.classify, rho_disp >= 1): name and colour
+ST = {"E": ("Even", "#6f6e68"), "P": ("Head-on pairs", "#b52a2a"), "C": ("Clustered", "#257de0")}
 UM = 1e6
 CELL = 3 * S.SIDE
 
