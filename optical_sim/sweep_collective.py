@@ -35,6 +35,7 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid b10          # squares: both starts against R_T at phi 0.5, stiffness check
     python sweep_collective.py --grid b11          # squares: phi 0.5 in 16x boxes, R_T 20-25 um, lever rule at phi 0.4/0.6
     python sweep_collective.py --grid b12          # squares: phi 0.5, R_T 40 um, 16x: b11 run continued, and a slab start
+    python sweep_collective.py --grid b13          # squares: where phase separation ends in the dense region (16x slabs)
     python sweep_collective.py --grid lin --dry   # list the runs only
 
 ``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
@@ -274,6 +275,29 @@ GRIDS["b12"] = ("collective_b12", "b12",
                 [circle("square", 0.5, 40.0, area=16, T=6000.0, start="continue",
                         source=("collective_b11", "b11", "square_phi0.50_RT40_A16_T3000")),
                  circle("square", 0.5, 40.0, area=16, T=SLAB_T, start="slab")])
+
+# b13 (2026-12-08): where inside the dense region does full phase separation give way to finite domains?
+# b11/b12 at phi 0.5 in 16x: phase separated at R_T 40 um, finite domains at 20 um. b12: a 16x slab start of
+# 3000 s reaches the same end state as the 9000 s random start, so the slab tests a point at a third of the cost.
+#   1. 16x slab, 3000 s: phi 0.6 at R_T 12.5, 15, 20 um (dense, never tested); phi 0.5 at 25, 30 um (the change,
+#      4x: about 25 um); phi 0.5 at 20 um (finite from the other side). Does one box-filling domain survive?
+#   2. 4x random, 3000 s: phi 0.6 at R_T 12.5, 15, 20 um, the two-density test from the random side (phi 0.5 at
+#      20, 25, 30 um exists in b10/b11).
+#   3. 16x random, seed 1, 6000 s, phi 0.5, R_T 40 um: the second seed of b12.
+# Order for 3 workers (worker i takes every 3rd), from b11/b12: 16x 3000 s about 7.5 h, 16x 6000 s about 15 h,
+# 4x 3000 s about 3.5 h. Worker 0: seed 1 and the three 4x runs (about 26 h); workers 1 and 2: three slabs each
+# (about 23 h). Each worker starts with a phi 0.6 run, the points never tested.
+GRIDS["b13"] = ("collective_b13", "b13",
+                [circle("square", 0.5, 40.0, seed=1, area=16, T=LONG_T),
+                 circle("square", 0.6, 12.5, area=16, T=SLAB_T, start="slab"),
+                 circle("square", 0.6, 15.0, area=16, T=SLAB_T, start="slab"),
+                 circle("square", 0.6, 12.5, area=4, T=SLAB_T),
+                 circle("square", 0.6, 20.0, area=16, T=SLAB_T, start="slab"),
+                 circle("square", 0.5, 25.0, area=16, T=SLAB_T, start="slab"),
+                 circle("square", 0.6, 15.0, area=4, T=SLAB_T),
+                 circle("square", 0.5, 30.0, area=16, T=SLAB_T, start="slab"),
+                 circle("square", 0.5, 20.0, area=16, T=SLAB_T, start="slab"),
+                 circle("square", 0.6, 20.0, area=4, T=SLAB_T)])
 
 
 def done(out_dir, prefix, label):

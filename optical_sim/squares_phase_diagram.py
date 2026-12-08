@@ -14,7 +14,8 @@ colour is the characteristic length L_c, which shows how clustered the fluid is 
 The lines are where the thresholds are crossed, with the measured quantities interpolated linearly in
 (log R_T, phi) on a triangulation of the points. A small square next to a point marks a 3000 s run
 (b10, b11) whose state differs from the 1500 s run. "D" does not distinguish finite dense domains from
-one phase-separated domain. The panel next to the diagram gives the definitions and the decision.
+one phase-separated domain; a diamond marks the two dense points tested for that in the 16x box
+(SEPARATED_16X: phase separated at phi 0.5, R_T 40 um, b12; finite domains at R_T 20 um, b11). The panel next to the diagram gives the definitions and the decision.
 
 The figure of the earlier rule (rho_disp >= 1, states even and clustered) is in git history
 (commit 4b5dde0); its 1x version is kept in figures/state_diagrams/squares_phase_diagram_1x.png.
@@ -46,6 +47,10 @@ LINE = {"P": "#b52a2a", "D": INK}
 LC_CMAP = LinearSegmentedColormap.from_list(
     "lc", ["#f3f8fe", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac"])
 LC_NORM = LogNorm(3.0, 30.0)
+# Dense points tested for phase separation in the 16x box with longer runs (COLLECTIVE_FINDINGS.md, "b11", "b12"):
+# True = one domain fills the box from a random start (9000 s) and from a slab start (3000 s), two densities;
+# False = finite domains, no two densities (3000 s). Not measured from the map runs, so written here by hand.
+SEPARATED_16X = {(0.5, 40.0): True, (0.5, 20.0): False}
 SNAPS = [("F", 0.4, 5.0, "Fluid, even"), ("F", 0.325, 20.0, "Fluid, finite clusters"),
          ("P", 0.175, 7.5, "Head-on pairs"), ("D", 0.6, 40.0, "Dense phase")]
 
@@ -100,6 +105,9 @@ def diagram(ax, t, long):
         if len(m) and g.state.nunique() == 1 and g.state.iloc[0] != m.state.iloc[0]:
             mk, ms, fc, ec = MK[g.state.iloc[0]]
             ax.plot(rt / 1.075, p + 0.016, mk, ms=5.5, mfc=fc, mec=ec, mew=0.8, zorder=4, clip_on=False)
+    for (p, rt), sep in SEPARATED_16X.items():
+        ax.plot(rt * 1.075, p + 0.016, "D", ms=6.0, mfc=INK if sep else "white", mec=INK, mew=1.0, zorder=4,
+                clip_on=False)
     lab = dict(fontsize=11, fontweight="bold", color=INK, zorder=5, ha="center", va="center")
     ax.text(6.7, 0.47, "Fluid", **lab)
     ax.text(9.0, 0.125, "Head-on\npairs", **{**lab, "color": LINE["P"]}, linespacing=1.0)
@@ -201,8 +209,9 @@ def rules(ax):
     arrow(0.3, 0.265, 0.3, 0.19, "no", 0.34, 0.228)
     ax.text(0, 0.085, "Lines: where a threshold is crossed, interpolated\nbetween the points. Ringed: moving one "
             "threshold\nby 15 % changes the state. Small marker: state of a\n3000 s run (1500-3000 s) where it "
-            "differs. Not decided:\nwhether the dense phase is one phase-separated\ndomain ($L_c$ grows less "
-            "than the box).", fontsize=8.5, color=MUTED, va="top", linespacing=1.25)
+            "differs.\nDiamonds: tested in the 16x box with longer runs.\nFilled: one domain fills the box from "
+            "random and\nslab start (9000 s). Open: finite domains, no two\ndensities. Other dense points not "
+            "tested.", fontsize=8.5, color=MUTED, va="top", linespacing=1.25)
 
 
 def figure(t, long):
@@ -249,7 +258,12 @@ def figure(t, long):
     h.append(plt.Line2D([], [], ls="none", marker="o", ms=16, mfc="none", mec=INK, mew=1.0, label="Ringed: borderline"))
     h.append(plt.Line2D([], [], ls="none", marker="s", ms=5.5, mfc=INK, mec="white",
                         label="Small: 3000 s run differs"))
-    fig.legend(handles=h, loc="lower left", bbox_to_anchor=(0.8 / W, 0.085), ncol=5, frameon=False,
+    h.append(plt.Line2D([], [], ls="none", label=" "))           # empty slot: the two diamonds share a column
+    h.append(plt.Line2D([], [], ls="none", marker="D", ms=6.0, mfc=INK, mec=INK, mew=1.0,
+                        label="16x box: phase separated"))
+    h.append(plt.Line2D([], [], ls="none", marker="D", ms=6.0, mfc="white", mec=INK, mew=1.0,
+                        label="16x box: finite domains"))
+    fig.legend(handles=h, loc="lower left", bbox_to_anchor=(0.8 / W, 0.03), ncol=3, frameon=False,
                fontsize=10, labelcolor=INK, handletextpad=0.3, columnspacing=1.3)
     return fig
 

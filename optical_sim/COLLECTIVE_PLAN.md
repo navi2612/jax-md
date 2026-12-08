@@ -26,7 +26,10 @@ matches the experiment, but the cluster sizes in it depend on the box.
 2. **Diagram from the larger boxes: done 2026-12-04** (`squares_phase_diagram.py`, `squares_map.large_table`;
    77 points, 1x version kept as `squares_phase_diagram_1x.png`).
 3. **b11: done 2026-12-07** (split the clustered state at phi 0.5; two densities in 16x at R_T 40 um, still coarsening).
-   **b12 (next): full or arrested** at phi 0.5, R_T 40 um in 16x, from both sides, see "b12" below.
+   **b12: done 2026-12-08:** full phase separation at phi 0.5, R_T 40 um in 16x, from both sides (one seed), see
+   "b12" below. Still open there: a second seed in 16x.
+   **b13 (next): the line between phase separation and finite domains inside D**, 16x slab starts at phi 0.5 and 0.6,
+   and the second seed at R_T 40 um, see "b13" below.
 4. **More seeds** for the borderline points of the large-box diagram (one seed per point so far), before the
    figure goes into the article.
 5. **Experiment track:** d1 and d2 in the light spot and in a wall. The light spot needs a drive
@@ -157,7 +160,7 @@ Item 2: change at about 25 um, within the seed scatter. Item 3: stiffness does n
 phi 0.4 to 0.6; phi 0.4 is the weak edge. Item 5: straight squares separate after about 4000 s. Open for phase
 separation: the end state of the 16x box and more seeds in 16x.
 
-### b12: full or arrested phase separation at phi 0.5, R_T 40 um? (set up 2026-12-07 in `GRIDS["b12"]`)
+### b12: full or arrested phase separation at phi 0.5, R_T 40 um? (set up 2026-12-07 in `GRIDS["b12"]`, done 2026-12-08)
 
 Two runs in the 16x box, from both sides of the end state:
 
@@ -198,6 +201,68 @@ continuation to its b11 source, runs the two-peak test in 2500-2999, 5500-5999 a
 2500-2999 s), the exchange between the phases against the start of each b12 run, and the motility signatures. The
 exchange criterion "particles move between slab and gas" is read from `ever_gas` and `ever_dense` rising in the
 second half of the run. For comparison, the b11 16x run gives `ever_gas` 0.34 and `ever_dense` 0.88 within 1250 s.
+
+**Result (2026-12-08, details in `COLLECTIVE_FINDINGS.md`, "b12"):** both runs complete. Run 1 grows: L 24.5 -> 35.7 l
+(1.46 x), largest cluster 0.63 -> 0.80, dip 0.35 -> 0.14, two densities kept (0.07 / 0.99). It stops only when one
+domain fills the box: the largest cluster equals the dense share, one box-scale mode >= 0.3, L_c / box 0.44 as in the
+separated 4x runs. The threshold 0.85 is not reached, but the slab shows that a box-filling domain in 16x gives about
+0.80, so the threshold was set too high. Slab: largest cluster 0.78-0.80, dip 0.25, densities 0.11 / 0.95, lattice
+gone, exchange in the second half (`ever_gas` 0.26 -> 0.37, `ever_dense` 0.51 -> 0.80); it bends into a winding band
+over the last 1000 s but stays one domain. **Both together: full phase separation at phi 0.5, R_T 40 um, from both
+sides.** Open: one seed in 16x; the slab is still reshaping at 3000 s.
+
+### b13: where does phase separation end inside the dense region? (set up 2026-12-08 in `GRIDS["b13"]`)
+
+The diagram's dense phase (D) mixes two things: at phi 0.5 it is phase separated at R_T 40 um (b12) and finite
+domains at 20 um (b11). b13 looks for the line between them. b12 showed that a 16x slab start of 3000 s reaches the
+same end state as the random start after 9000 s, so a slab tests one point at a third of the cost. A slab can
+also survive where a random start never forms one domain (between binodal and spinodal), so every slab is read
+together with a two-density test from a random start.
+
+10 runs, seed 0 unless stated:
+
+1. **16x slab, 3000 s** (6 runs): phi 0.6 at R_T 12.5, 15, 20 um (D in the map, never tested); phi 0.5 at 25 and
+   30 um (the change lies near 25 um in 4x); phi 0.5 at 20 um (finite from the other side).
+2. **4x random, 3000 s** (3 runs): phi 0.6 at R_T 12.5, 15, 20 um. For phi 0.5 these exist: 20 um (b11, seeds
+   0/1: no two densities), 25 um (b11: seed 0 two densities, seed 1 not), 30 um (b10: two densities, still changing).
+3. **16x random, seed 1, 6000 s**, phi 0.5, R_T 40 um: the second seed of b12 (in 4x, seed 1 separated more weakly).
+
+Launch on the remote PC: `setsid nohup ./run_queue.sh b13 3 0 > /dev/null 2>&1 &`. Estimate from b11/b12: about
+26 h (worker 0: seed 1 and the three 4x runs; workers 1 and 2: three slabs each). The first three runs are all
+16x (10053-12064 particles) at once, one more than in b12: watch the GPU memory at the start.
+
+Terms as in b11/b12. Over the last 1000 s of a slab: largest cluster / N (cl), dense share (particles with
+phi_loc > 0.55), dip at 3 and 5 l, box-scale modes, and exchange (`ever_gas`, `ever_dense` from the start).
+One domain: cl within 0.05 of the dense share (b12: 0.80 / 0.80). Reference densities about 0.0-0.2 / 0.88-0.99.
+Shape changes (bending, turning) count as one domain while cl stays at the dense share (b12).
+
+Readings, written before the runs:
+
+| Run | Result | Reading |
+|---|---|---|
+| 16x slab | cl within 0.05 of the dense share over the last 1000 s, dip <= 0.5, densities within 0.1 of the reference, exchange rising in the second half | One box-filling domain survives |
+| | cl below half the dense share at the end and falling, or dip > 0.8 | The domain breaks up: finite domains |
+| | Between these, or still falling over the last 1000 s | Undecided at 3000 s |
+| 4x random, phi 0.6 | Two peaks, dip <= 0.5, at the reference densities | Two densities from the random side |
+| | Dip > 0.8 | No two densities |
+| | Between | Weak; read with the seed scatter of b11 (25 um) |
+| 16x random, seed 1 | Dip <= 0.5 in 5500-5999 s, cl rising or within 0.05 of the dense share | Seed 1 agrees with seed 0: phase separation at R_T 40 um stands |
+| | Two peaks, cl flat over the last 2000 s well below the dense share | Seed 1 arrests: undecided, more seeds |
+| | Dip > 0.8 | Seed 0 was not typical: the b12 result does not stand |
+
+| Point (slab + random) | Reading |
+|---|---|
+| Slab survives, random two densities | **Phase separated** |
+| Slab breaks up, random no two densities | **Finite domains** |
+| Slab breaks up, random two densities | **Arrested phase separation:** two densities, but no box-filling domain |
+| Slab survives, random no two densities | Depends on the start (binodal region, or slow formation): undecided |
+
+What we expect, also written before: at phi 0.5 the line between 20 and 30 um (finite at 20, two densities at 30
+in 4x). At phi 0.6 no prior: the lower edge of D is at 10-12.5 um, and Bickmann et al. predict that circling moves
+the spinodal to higher density, so phase separation could reach smaller R_T at phi 0.6 than at 0.5.
+
+Analysis: a script along the lines of `validity_checks/b12.py` (slab measures, two-peak test, exchange), written
+while the runs go and tested on b12.
 
 ### Rules for the diagram
 

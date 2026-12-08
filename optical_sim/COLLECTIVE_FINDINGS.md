@@ -1,6 +1,7 @@
 # Observed collective effects
 
-**Status 2026-12-07: the section "Current state (2026-12-07)" comes first and holds.** It replaces the state
+**Status 2026-12-08: the section "Current state (2026-12-07)" comes first and holds; b12 (full phase separation at
+phi 0.5, R_T 40 um in the 16x box) is added to it.** It replaces the state
 rule of the section of 2026-12-04 (rho_disp >= 1, states even and clustered); the measurements of that
 section stand. The sections after it are from 2026-11-18 and 2026-11-19. Their numbers stand, but their state
 names and some of their readings are replaced (see "What changed").
@@ -66,6 +67,10 @@ Figure: `results/state_diagrams/squares_phase_diagram.png` (copy in `figures/sta
 `squares_large_box_table.csv` (new columns L_c, E_pot, E_contact, z_loaded, state_rho = state of the old rule).
 Same 77 runs as on 2026-12-04 (16x box for phi <= 0.25, 4x above, 1500 s, seed 0).
 
+Since 2026-12-08 the figure marks the two dense points tested in the 16x box with a diamond
+(`squares_phase_diagram.SEPARATED_16X`): filled at phi 0.5, R_T 40 um (phase separated, b12), open at R_T 20 um
+(finite domains, b11). States and lines are unchanged; the other dense points are not tested for phase separation.
+
 **51 fluid, 17 head-on pairs, 9 dense phase, 14 borderline.** Against the old rule: the 17 head-on points are the
 same, the 21 even points are fluid, the 39 clustered points split into 30 fluid and 9 dense.
 
@@ -97,8 +102,8 @@ L_c in particle sides, random starts, against the box:
   densities in 16x as in 4x at R_T 40 um, and a separated state for straight squares at 6000 s.
 * **Reading: at R_T 20 um the dense phase forms domains of finite size. (Called arrested phase separation here
   before b11; the b11 density test shows no two densities at 20 um, in 4x or 16x, so it is a clustered fluid with
-  finite clusters, not arrested phase separation.) At R_T 40 um and
-  for straight squares the domains still coarsen in the 16x box: not decided.** Bickmann et al. leave exactly this
+  finite clusters, not arrested phase separation.) At R_T 40 um the domains coarsen until one domain fills the 16x
+  box (b12, 9000 s; L_c / box 0.44): full phase separation, one seed. Straight squares in 16x: not decided.** Bickmann et al. leave exactly this
   open: at which angular speed full phase separation gives way to arrested phase separation.
 
 ### b11: two-density test at 3000 s (2026-12-07)
@@ -162,6 +167,68 @@ both apply: arrest is ruled out up to 3000 s, the end state is not shown.
   phase at 1500 s have been deep in the gas at some time (7 % are there at 2750 s), and 88 % of the gas particles have
   been in the dense phase. The median dense particle moved 18.7 l. Particles keep moving between the phases while
   the dense share grows (0.71 to 0.76 of the particles with phi_loc > 0.55).
+
+### b12: full or arrested phase separation at phi 0.5, R_T 40 um? (2026-12-08)
+
+Two runs in the 16x box (N = 10053, side 141.8 l), seed 0: the b11 16x run continued from its last frame to 9000 s
+in all, and a slab start of 3000 s. Readings written in `COLLECTIVE_PLAN.md` before the runs. Script
+`validity_checks/b12.py`, tables `results/validity_check/b12_{time,density,exchange,motility,motility_runs}.csv`,
+snapshots `results/validity_check/b12_frames.png`. L: domain length of `hysteresis.series` (as in `b11_time.csv`),
+not L_c.
+
+| Random start, continued | 3000 s | 6000 s | 9000 s |
+|---|---:|---:|---:|
+| Largest cluster / N (250 s window before) | 0.63 | 0.71 | 0.80 |
+| L [l] | 24.5 | 30.3 | 35.7 |
+| Peaks at 3 l | 0.14 / 0.95 | 0.11 / 0.99 | 0.07 / 0.99 |
+| Dip 3 l / 5 l | 0.35 / 0.36 | 0.21 / 0.15 | 0.14 / 0.13 |
+| Largest box-scale mode | 0.15 | 0.28 | 0.33 (0.39 at 8000-8500 s) |
+| L_c / box (`structure.npz`, 500 s window before) | 0.26 | 0.38 | 0.44 |
+
+| Slab start | 0 s | 1000-1499 s | 2500-2999 s |
+|---|---:|---:|---:|
+| Largest cluster / N | 0.45 | 0.78-0.79 | 0.78-0.80 |
+| L [l] | 66 | 33 | 27-30 |
+| Peaks at 3 l | | 0.11 / 0.95 | 0.11 / 0.95 |
+| Dip 3 l / 5 l | | 0.18 / 0.15 | 0.25 / 0.23 |
+| Box-scale modes x / y | 0.46 / 0.00 | 0.42-0.43 / 0.01-0.02 | 0.24-0.27 / 0.11-0.14 |
+
+* **Random start: no arrest up to 9000 s.** L at 9000 s is 1.46 x 24.5 l (reading: >= 1.3 x, t^0.38 gives about
+  37 l); L ~ t^0.35 from 3000 to 9000 s. The growth comes in steps: the largest cluster is flat at 0.66-0.70 from 3500
+  to 5750 s, then jumps to 0.78 within 6000-6500 s, and rises slowly to 0.80-0.81.
+* **The growth ends at the box, not before.** At 9000 s the largest cluster (0.80) equals the dense share (0.80 of
+  the particles with phi_loc > 0.55): every dense particle is in one domain. It wraps around the periodic box
+  (snapshot), one box-scale mode is >= 0.3 from 6500 s on, and L_c / box (0.44) lies in the range of the
+  separated 4x runs (0.34-0.49). The plan's threshold "largest cluster >= 0.85" came from the 4x runs and is not
+  reached, but the slab, which starts box-filling, settles at the same 0.78-0.80: in 16x at phi 0.5 one box-filling
+  domain gives about 0.80.
+* **Slab start: stays one domain and forgets the start.** Largest cluster 0.78-0.80 over the last 1000 s, dip 0.25,
+  densities within 0.03 of 0.14 / 0.95. The lattice of the start is gone by 1500 s (snapshot; not measured). Of the
+  particles deep in the slab at t = 0, 26 % had been deep in the gas by 1500 s and 37 % by 2750 s; of the gas
+  particles, 51 % and 80 % had been deep in the slab. Median displacement of the slab particles 32 l.
+* **The slab changes shape over the last 1000 s.** mode_x falls 0.43 -> 0.24, mode_y rises to 0.14, L falls 34 -> 27
+  l, L_c 60 -> 50 l. The snapshots show the straight slab bending into a winding band that stays connected, not
+  breaking up (largest cluster unchanged). The plan counts a turning domain as one domain, as in b10; this is the
+  only measure still moving.
+* **Same end state from both sides.** Densities 0.07-0.11 / 0.95-0.99, dense share 0.43 against f, largest cluster
+  about 0.80, L 28-36 l. Motility signatures as in b11: speed / v0 1.00 in the gas, 0.09-0.16 at phi_loc 0.9-1;
+  headings up the density gradient 0.3-0.4 at the interface; polar order 0.01-0.03 in both phases (no alignment).
+* **The coexistence stays dynamic in the large domain.** Continuation, from 3000 s: 33 % of the deep-dense particles
+  have been deep in the gas within 2750 s (b11 run: 34 % within 1250 s; slab: 37 % within 2750 s), 47 % within
+  5750 s; 99.9 % of the gas particles have entered the dense phase. The median dense particle moved 80 l, more
+  than half the box. In the second half, 7-10 % of the start-dense particles are deep in the gas at any time.
+
+**Reading (plan, "Both together"): run 1 grows, the slab stays one domain: full phase separation at phi 0.5, R_T 40
+um, from both sides, in the 16x box.** Coarsening goes on until one domain fills the box, and a box-filling domain
+started by hand stays one domain while exchanging particles with the gas. Arrested phase separation (domains that
+stop at a finite size below the box) is ruled out up to the 16x box at this point. Open: one seed in 16x (in 4x,
+seed 1 separated more weakly than seed 0), and the slab is still reshaping at 3000 s.
+
+* **E_pot depends on the history of the domain.** In the dense phase E_pot is 17-19 in the continuation (from
+  5500 s) and 6-9 in the slab, at the same densities and the same domain size. In the continuation it jumps from 12.8
+  to 17.5 before and during that jump (5000-6000 s); in the slab it falls from 9 to 6 while the slab bends. Both are far above the cut
+  of the state rule, so the rule is unaffected, but E_pot / N is not a state variable of the dense phase: values
+  from runs with different histories do not compare.
 
 ### Limits of the new rule
 
