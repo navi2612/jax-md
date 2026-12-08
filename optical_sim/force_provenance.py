@@ -13,6 +13,8 @@ Classes (``class`` in the block):
 ``shape_assumption``     disk or triangle driven with the force model of a square
 ``custom_alignment``     linear or rotating polarization with a chosen alignment torque:
                          no fitted design provides this torque
+``interpolated_design``  linear polarization, a number of filled rows of the 16-row metasurface
+                         that was not simulated: coefficients interpolated by row_model.py
 
 The d4_ga designs are excluded: their values are not real or tested.
 
@@ -87,6 +89,33 @@ def describe_run(meta):
     block["shape"] = {"kind": kind, "force_fit_exists_for_this_shape": kind == "square",
                       "note": "The force fits exist for squares." if kind == "square" else
                       "No force fit exists for this shape: the square's force model is applied."}
+    if drive in ("fitted_linear", "rows"):
+        coeffs = {"FX_pN": meta["FX_pN"], "FY_pN": meta["FY_pN"], "TZ_pN_nm": meta["TZ_pN_nm"],
+                  "formula": "A cos^2 a + B sin^2 a + C sin a cos a, a = phi_pol - theta, 30 uW",
+                  "tau0_pN_nm": round(float(meta["tau0_Nm"]) * 1e21, 1),
+                  "tau2_pN_nm": round(float(meta["tau2_Nm"]) * 1e21, 1), "kappa": round(float(meta["kappa"]), 3)}
+        rows = {"value": meta.get("rows"), "of": 16,
+                "realizable": "Yes: the same unit cell with another number of filled rows (stated 2026-12-08)."}
+        if drive == "fitted_linear":
+            block.update({"class": "fitted_design", "validity": "fitted_design",
+                          "depends_on_custom_alignment_torque": False,
+                          "force": {"origin": "fitted_design", "design": design, "source": meta["design_source"],
+                                    **coeffs},
+                          "torque": {"origin": "fitted_design", "design": design},
+                          "parameters": {"rows": rows}, "nearest_design": None,
+                          "summary": f"Force and torque are the fitted linear-polarization values of design "
+                                     f"{design} at 30 uW."})
+            return block
+        block.update({"class": "interpolated_design", "validity": "interpolated",
+                      "real_design_used": False, "depends_on_custom_alignment_torque": False,
+                      "force": {"origin": "interpolated_from_fitted_designs", "source": meta["coefficient_source"],
+                                **coeffs},
+                      "torque": {"origin": "interpolated_from_fitted_designs"},
+                      "parameters": {"rows": rows}, "nearest_design": None,
+                      "summary": f"{meta['rows']} of 16 filled rows: force and torque interpolated from the fitted "
+                                 f"designs with 4, 8, 12 and 16 rows (row_model.py), not a field simulation."})
+        return block
+
     if design:
         block.update({"class": "fitted_design", "validity": "fitted_design",
                       "depends_on_custom_alignment_torque": False,

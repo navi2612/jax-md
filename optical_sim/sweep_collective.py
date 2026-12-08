@@ -16,6 +16,10 @@ dt = 0.4 ms, 1500 s). Three kinds of drive:
              The angle is updated every sample, so T_SAMPLE is 0.2 s there.
 ``fitted_circular`` circular polarization with the fitted force and torque of a design at
              30 uW, read from results/20260630-*_circular_30uW/metadata.json.
+``fitted_linear`` static linear polarization along x with the fitted angle-dependent force and
+             torque of a design at 30 uW (results/publication_trajectories/*_linear_30uW).
+``rows``     the same for a metasurface with a given number of filled rows out of 16, with the
+             coefficients interpolated from d5, d2, d6, d1 (4, 8, 12, 16 rows; row_model.py).
 
 Resumable: a run whose label already has a folder with trajectory.npz in its
 output folder is skipped, so a grid can be restarted after a crash.
@@ -36,6 +40,8 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid b11          # squares: phi 0.5 in 16x boxes, R_T 20-25 um, lever rule at phi 0.4/0.6
     python sweep_collective.py --grid b12          # squares: phi 0.5, R_T 40 um, 16x: b11 run continued, and a slab start
     python sweep_collective.py --grid b13          # squares: where phase separation ends in the dense region (16x slabs)
+    python sweep_collective.py --grid b14          # squares, linear pol: 13 and 14 of 16 rows (interpolated), d6 control
+    python sweep_collective.py --grid a2           # squares, linear pol: fitted d1, d2, d5, d6 at 4 phi
     python sweep_collective.py --grid lin --dry   # list the runs only
 
 ``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
@@ -55,6 +61,7 @@ import numpy as np
 import spheropolygon as S
 from dense_start import make_continue_init, make_slab_init
 from force_provenance import describe_run
+import row_model
 from render_swarm import make_video
 from runs import RESULTS_DIR, save_run
 from swarm import (make_active_optical_drive, make_drive, make_polarized_drive,
@@ -113,6 +120,23 @@ def rotating(phi, lam, r_um, kind="square"):
 def fitted_circular(phi, design, kind="square"):
     return {"kind": kind, "phi": phi, "drive": "fitted_circular", "design": design,
             "label": f"{kind}_phi{phi:.2f}_{design}_circ"}
+
+
+def _tail(seed, area, T):
+    return (f"_s{seed}" if seed != SEED else "") + (f"_A{area:g}" if area != 1 else "") \
+        + (f"_T{T:g}" if T != T_TOTAL else "")
+
+
+def fitted_linear(phi, design, kind="square", seed=SEED, area=1, T=T_TOTAL):
+    """Static linear polarization along x with the fitted coefficients of a design (30 uW)."""
+    return {"kind": kind, "phi": phi, "drive": "fitted_linear", "design": design, "seed": seed,
+            "area": area, "T": T, "label": f"{kind}_phi{phi:.2f}_{design}_lin" + _tail(seed, area, T)}
+
+
+def rows(phi, n_rows, kind="square", seed=SEED, area=1, T=T_TOTAL):
+    """Static linear polarization along x, ``n_rows`` filled rows of 16, coefficients from row_model."""
+    return {"kind": kind, "phi": phi, "drive": "rows", "rows": n_rows, "seed": seed, "area": area,
+            "T": T, "label": f"{kind}_phi{phi:.2f}_rows{n_rows}_lin" + _tail(seed, area, T)}
 
 
 # fitted circular-polarization runs at 30 uW of the designs
@@ -299,6 +323,25 @@ GRIDS["b13"] = ("collective_b13", "b13",
                  circle("square", 0.5, 20.0, area=16, T=SLAB_T, start="slab"),
                  circle("square", 0.6, 20.0, area=4, T=SLAB_T)])
 
+# b14 (2026-12-08): can the linear-polarization metasurface reach the dense phase and phase separation?
+# The designs d5, d2, d6, d1 are one 16-row metasurface with 4, 8, 12, 16 filled rows. Under linear pol the
+# torque is the off-centre push, so the loop radius grows as about 3.7 um / (1 - rows/16) (row_model.py):
+# 13 rows 20 um, 14 rows 30 um (d6, 12 rows: 14 um). These loops turn at a non-uniform rate (kappa 1.7-1.8)
+# and share a heading axis (S about 0.3), so the circular-pol map is only a guide. 4x box, random start,
+# 3000 s, as the circular-pol comparison runs (b10, b11, b13). Readings in COLLECTIVE_PLAN.md before the runs.
+#   1. 14 rows (30 um) at phi 0.4, 0.5, 0.6: phase separation as at R_T 30 um under circular pol?
+#   2. 13 rows (20 um) at phi 0.5, 0.6: dense phase / finite domains as at R_T 20 um?
+#   3. d6 (12 rows, fitted, 14 um) at phi 0.5: control with a fitted design, below the dense region.
+# Each 4x run of 3000 s takes about 3.5 h. Phi 0.5 first.
+GRIDS["b14"] = ("collective_b14", "b14",
+                [rows(0.5, 14, area=4, T=SLAB_T), rows(0.5, 13, area=4, T=SLAB_T),
+                 rows(0.6, 14, area=4, T=SLAB_T), rows(0.6, 13, area=4, T=SLAB_T),
+                 rows(0.4, 14, area=4, T=SLAB_T), fitted_linear(0.5, "d6", area=4, T=SLAB_T)])
+
+# A2 of COLLECTIVE_PLAN.md: the fitted linear-polarization designs themselves, 1x box, 1500 s.
+GRIDS["a2"] = ("collective_a2", "a2",
+               [fitted_linear(p, d) for d in ["d1", "d2", "d5", "d6"] for p in PHIS])
+
 
 def done(out_dir, prefix, label):
     return any((d / "trajectory.npz").exists()
@@ -317,6 +360,30 @@ def drive_of(pt):
                 {"design": pt["design"], "design_source": f"results/{source}/metadata.json",
                  "F_N": force, "F_body_N": [fx, fy], "tau_Nm": tau,
                  "R_T_m": force * GAMMA_R / (GAMMA_T * abs(tau))})
+
+    if pt["drive"] in ("fitted_linear", "rows"):
+        if pt["drive"] == "rows":
+            FX, FY, TZ = row_model.coefficients(pt["rows"])
+            src = {"rows": pt["rows"], "rows_total": row_model.N_ROWS,
+                   "coefficient_source": "row_model.py: interpolated from d5, d2, d6, d1 "
+                                         "(4, 8, 12, 16 rows), linear pol, 30 uW"}
+        else:
+            FX, FY, TZ = row_model.fitted(pt["design"])
+            src = {"design": pt["design"], "rows": row_model.DESIGN_ROWS.get(pt["design"]),
+                   "design_source": str(row_model.design_source(pt["design"]).relative_to(RESULTS_DIR.parent))}
+        lp = row_model.loop(FX, FY, TZ)
+        n = int(round(pt.get("T", T_TOTAL) / 1.0))
+        meta = {**src, "FX_pN": [float(x) for x in FX], "FY_pN": [float(x) for x in FY],
+                "TZ_pN_nm": [float(x) for x in TZ], "phi_pol": 0.0,
+                "tau0_Nm": lp["tau0_pN_nm"] * 1e-21, "tau2_Nm": lp["tau2_pN_nm"] * 1e-21,
+                "kappa": lp["kappa"], "loop": lp["loop"]}
+        if lp["loop"]:   # R_T_m and F_N: the loop radius and the force of the mean speed, for the analysis
+            meta.update({"R_T_m": lp["R_eff_m"], "F_N": lp["v_mean_m_s"] * GAMMA_T,
+                         "loop_period_s": lp["period_s"], "S_heading_single": lp["S_heading"]})
+        else:
+            meta.update({"R_T_m": np.inf, "F_N": float(np.hypot(FX[0], FY[0])) * 1e-12})
+        return (make_active_optical_drive(list(FX), list(FY), list(TZ), phi_pol=0.0, power=1),
+                np.ones(n), 1.0, meta)
 
     if pt["drive"] == "circle":
         rt = pt["R_T_um"]

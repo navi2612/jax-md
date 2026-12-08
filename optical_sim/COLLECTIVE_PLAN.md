@@ -30,6 +30,9 @@ matches the experiment, but the cluster sizes in it depend on the box.
    "b12" below. Still open there: a second seed in 16x.
    **b13 (next): the line between phase separation and finite domains inside D**, 16x slab starts at phi 0.5 and 0.6,
    and the second seed at R_T 40 um, see "b13" below.
+   **b14 (set up 2026-12-08): can a real metasurface reach the dense phase?** Under circular pol the fitted designs
+   reach only R_T 3.4-11.4 um. Under linear pol the 16-row metasurface loops at about 3.7 um / (1 - rows/16):
+   13 and 14 rows (20, 30 um, interpolated) and d6 at phi 0.4-0.6, see "b14" below.
 4. **More seeds** for the borderline points of the large-box diagram (one seed per point so far), before the
    figure goes into the article.
 5. **Experiment track:** d1 and d2 in the light spot and in a wall. The light spot needs a drive
@@ -263,6 +266,67 @@ the spinodal to higher density, so phase separation could reach smaller R_T at p
 
 Analysis: a script along the lines of `validity_checks/b12.py` (slab measures, two-peak test, exchange), written
 while the runs go and tested on b12.
+
+### b14: can a real metasurface reach the dense phase? Linear pol, 13 and 14 of 16 rows (set up 2026-12-08 in `GRIDS["b14"]`)
+
+Why: under circular polarization the fitted designs reach only R_T 3.4-11.4 um (d1, the full metasurface, gives the
+largest radius), below the dense phase (from 12.5 um at phi 0.6, 20 um at phi 0.5) and phase separation (25-30 um).
+Under linear polarization d5, d2, d6 and d1 are one metasurface of 16 rows with 4, 8, 12 and 16 filled rows (d1, d2
+from the layout previews; d5, d6 from the force per row, 0.235-0.243 pN for all four). The torque is the push of the
+filled part acting off-centre (tau0 ~ f (1 - f), fitted prefactor 18150 pN nm against 18500 from F l / 2), so the loop
+radius grows as about 3.7 um / (1 - rows/16). `row_model.py` interpolates every coefficient as a f + b f (1 - f):
+
+| Rows of 16 | Loop radius | Period | Mean speed | kappa | Heading order S (single particle) |
+|---|---:|---:|---:|---:|---:|
+| 12 (d6, own fit) | 14.2 um | 25.5 s | 3.4 um/s | 1.92 | 0.31 |
+| 13 (interpolated) | 20.0 um | 33.7 s | 3.7 um/s | 1.77 | 0.31 |
+| 14 (interpolated) | 30.4 um | 47.3 s | 4.0 um/s | 1.71 | 0.32 |
+| 15 (interpolated) | 67 um | 97 s | 4.4 um/s | 1.44 | 0.40 |
+| 16 (d1) | straight, locked | | | | |
+
+Checked in the simulator (4 isolated particles each): loop radius and period within 4 % of these values. The
+coefficients of 13 and 14 rows are an interpolation between two measured designs, not a field simulation; a MEEP run
+(three polarization angles, 0, 45 and 90 degrees, are enough for the A, B, C of each component) is needed before a
+result is used for an article or for fabrication. Provenance class `interpolated_design`.
+
+Differences from the circular-pol map at the same radius: the turning rate changes about 3.5x around a loop
+(kappa 1.7-1.8), and the headings prefer the polarization axis (x) already for one particle (S about 0.31). Both can
+change where the dense phase starts.
+
+6 runs, 4x box, random start, 3000 s, seed 0, as the circular-pol comparison runs:
+
+1. 14 rows (30 um) at phi 0.4, 0.5, 0.6.
+2. 13 rows (20 um) at phi 0.5, 0.6.
+3. d6 (12 rows, fitted, 14 um) at phi 0.5: a fitted design as control.
+
+Launch on the remote PC, on the GPU that b13 does not use: `setsid nohup ./run_queue.sh b14 3 1 > /dev/null 2>&1 &`
+(about 3.5 h per run, 7 h with 3 workers).
+
+Circular-pol references (4x, random, 3000 s): phi 0.5 at R_T 20 um no two densities (b11, dip 0.89 / 0.82, both
+seeds), 25 um seed-dependent, 30 um two densities (b10); phi 0.4 at 40 um two weak peaks (dip 0.79); phi 0.6 at 40 um
+two peaks (dip 0.29), at 20 um in b13. Measures as in b11: E_contact, L_c, two-peak test (dip at 3 l, peaks), largest
+cluster. In addition for linear pol: global heading order S against the single-particle 0.31-0.32, local polar order
+against shuffled headings, lane order, and S(k) along x against along y (domains stretched along the polarization).
+
+Readings, written before the runs:
+
+| Run | Result | Reading |
+|---|---|---|
+| 14 rows, phi 0.5 | Two peaks at the reference densities, dip <= 0.5 | 14 rows reach phase separation as R_T 30 um under circular pol: the map carries over by loop radius |
+| | Dip > 0.8, E_contact < 1.3 | The non-uniform turning or the heading bias suppresses it at this radius: the map overestimates the dense region for linear pol |
+| | Between | Weak, as circular 25 um (seed scatter); a second seed |
+| 14 rows, phi 0.6 | Two peaks, dip <= 0.5 | As circular 40 um at phi 0.6: expected |
+| 14 rows, phi 0.4 | Dip > 0.8 | Expected (circular 40 um is already weak at phi 0.4); not decisive |
+| 13 rows, phi 0.5 | E_contact >= 1.3, dip > 0.8 | Dense domains of finite size, as circular 20 um: expected |
+| 13 rows, phi 0.6 | E_contact >= 1.3 | Dense phase reachable with 13 rows |
+| d6, phi 0.5 | E_contact < 1.3 | Fluid, as circular 15 um at phi 0.5: expected |
+| any | Global S well above the single-particle value (> 0.45), or local polar order well above shuffled | Collective alignment, not in the circular map: the energy rule needs a polar / nematic order parameter here (as Bröker et al. 2024 for ellipsoids) |
+| any | Lane order well above `lane_rand` | Lanes along x: a state of its own |
+
+| Together | Reading |
+|---|---|
+| 14 rows separate at phi 0.5, 13 rows do not | The circular map carries over by loop radius; next a MEEP run of 14 rows, then seeds and 16x |
+| Neither separates | The non-uniform loops shift the dense region: run 15 rows (67 um) and a circular-pol run at the same loop radius side by side |
 
 ### Rules for the diagram
 
