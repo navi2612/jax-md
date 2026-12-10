@@ -355,11 +355,15 @@ def path_T(design):
     return float(max(100.0, round(LIN_PATH_M / v / 100.0) * 100.0))
 
 
-def lin_grid(designs, phis=LIN_PHIS, seeds=(0, 1)):
-    """Points of the linear-pol map, longest first (T x phi, a proxy for the cost), so that the striding of
-    --worker spreads the long runs over the workers."""
-    pts = [fitted_linear(p, d, seed=s, area=4, T=path_T(d)) for d in designs for p in phis for s in seeds]
-    return sorted(pts, key=lambda q: -q["T"] * q["phi"])
+def lin_grid(designs, phis=LIN_PHIS, seeds=(0, 1), n_workers=6):
+    """Points of the linear-pol map in snake order for ``--worker i/n_workers`` striding: sorted by cost (T, then
+    phi), cut into blocks of n_workers, every second block reversed. A 4x run costs about 3.7 s of wall time per
+    simulated second at N = 2000-3000 (b10, b11, b14), almost independent of N, so T sets the cost; plain sorting
+    gave two workers both seeds of every long run (makespan 37 h for L1 on 6 workers, snake order 28 h)."""
+    pts = sorted((fitted_linear(p, d, seed=s, area=4, T=path_T(d)) for d in designs for p in phis for s in seeds),
+                 key=lambda q: (-q["T"], -q["phi"]))
+    return [q for k in range(0, len(pts), n_workers)
+            for q in (pts[k:k + n_workers] if (k // n_workers) % 2 == 0 else pts[k:k + n_workers][::-1])]
 
 
 # L1 (2026-12-10): first stage of the linear-pol state diagram (the "L" series, new numbering apart from b1-b14), the four fitted designs (d5, d2, d6, d1 = 4, 8, 12,

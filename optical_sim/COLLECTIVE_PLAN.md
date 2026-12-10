@@ -409,9 +409,11 @@ seeds 0, 1, 4x box, random start, each design's own fitted coefficients (`fitted
 | d6 | 12 | 14.2 um | 1.92 | 3.50 um/s | 2100 s | (loops) |
 | d1 | 16 | locked along +-x | 0 | 7.93 um/s | 900 s | 0.06 |
 
-Cost from b14 (4x, 3000 s, phi 0.5-0.6: 3.0-3.2 h per run with 3 workers on a GPU), scaled with T and N: about
-110 worker-hours, so about 18 h on both GPUs with 3 workers each (37 h on one). Longest run: d5 at phi 0.6, about
-8.5 h. The points are sorted longest first, so `--worker` striding spreads them. Launch on the remote PC (both GPUs):
+Cost: a 4x run takes about 3.7 s of wall time per simulated second with 3 workers on a GPU (b10, b11, b14:
+3.4-4.0 at N = 2011-3016), almost independent of N, so T sets the cost: about 170 worker-hours, **about 28 h on
+both GPUs** with 3 workers each (25 h if the low-phi runs are cheaper; not measured below N = 2011). Longest run:
+d5 at T 7400 s, about 7.6 h. `lin_grid` puts the points in snake order, so the 6 workers get equal shares (plain
+sorting gave 37 h). Launch on the remote PC (both GPUs):
 `setsid nohup ./run_queue.sh L1 3 0,1 > /dev/null 2>&1 &`. Trajectories of the T 7400 s runs are about 270 MB each.
 
 Readings, written before the runs (circular-pol reference: the large-box map at the same loop radius):
