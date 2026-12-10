@@ -41,6 +41,7 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid b12          # squares: phi 0.5, R_T 40 um, 16x: b11 run continued, and a slab start
     python sweep_collective.py --grid b13          # squares: where phase separation ends in the dense region (16x slabs)
     python sweep_collective.py --grid b14          # squares, linear pol: 13 and 14 of 16 rows (interpolated), d6 control
+    python sweep_collective.py --grid b15          # squares, linear pol: state diagram, stage 1 (d5, d2, d6, d1 x 6 phi x 2 seeds)
     python sweep_collective.py --grid a2           # squares, linear pol: fitted d1, d2, d5, d6 at 4 phi
     python sweep_collective.py --grid lin --dry   # list the runs only
 
@@ -337,6 +338,34 @@ GRIDS["b14"] = ("collective_b14", "b14",
                 [rows(0.5, 14, area=4, T=SLAB_T), rows(0.5, 13, area=4, T=SLAB_T),
                  rows(0.6, 14, area=4, T=SLAB_T), rows(0.6, 13, area=4, T=SLAB_T),
                  rows(0.4, 14, area=4, T=SLAB_T), fitted_linear(0.5, "d6", area=4, T=SLAB_T)])
+
+# Linear-pol state diagram (COLLECTIVE_PLAN.md, "Linear-pol state diagram"): filled rows of the 16-row metasurface
+# against phi, 4x box, random start, two seeds. Every run has the same path length as a 3000 s circular-pol run
+# (3000 s x 2.415 um/s = 7245 um, 2173 sides), so T = path / mean loop speed of the design, rounded to 100 s.
+LIN_PHIS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
+LIN_PATH_M = SLAB_T * V0
+
+
+def path_T(design):
+    """Run length [s] that gives the path LIN_PATH_M at the design's mean speed (locked designs: the speed along
+    the locked heading, theta = 0)."""
+    FX, FY, TZ = row_model.fitted(design)
+    lp = row_model.loop(FX, FY, TZ)
+    v = lp["v_mean_m_s"] if lp["loop"] else float(np.hypot(FX[0], FY[0])) * 1e-12 / GAMMA_T
+    return float(max(100.0, round(LIN_PATH_M / v / 100.0) * 100.0))
+
+
+def lin_grid(designs, phis=LIN_PHIS, seeds=(0, 1)):
+    """Points of the linear-pol map, longest first (T x phi, a proxy for the cost), so that the striding of
+    --worker spreads the long runs over the workers."""
+    pts = [fitted_linear(p, d, seed=s, area=4, T=path_T(d)) for d in designs for p in phis for s in seeds]
+    return sorted(pts, key=lambda q: -q["T"] * q["phi"])
+
+
+# b15 (2026-12-10): first stage of the linear-pol state diagram, the four fitted designs (d5, d2, d6, d1 = 4, 8, 12,
+# 16 rows; loop radius 4.7, 7.4, 14.2 um, locked) x phi 0.1-0.6 x seeds 0, 1: 48 runs. T = 7400, 3200, 2100, 900 s.
+# Rows 6, 10, 11, 13, 14, 15 follow (b16) once their MEEP fits exist. Readings in COLLECTIVE_PLAN.md before the runs.
+GRIDS["b15"] = ("collective_b15", "b15", lin_grid(["d5", "d2", "d6", "d1"]))
 
 # A2 of COLLECTIVE_PLAN.md: the fitted linear-polarization designs themselves, 1x box, 1500 s.
 GRIDS["a2"] = ("collective_a2", "a2",

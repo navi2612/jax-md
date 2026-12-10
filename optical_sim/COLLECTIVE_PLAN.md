@@ -42,6 +42,9 @@ matches the experiment, but the cluster sizes in it depend on the box.
      is the break-up and re-forming of linear-pol domains real and box-independent? If yes, it is a collective
      effect of its own (non-uniform turning) and needs a measure (L(t) fluctuations, cl swings).
    * A MEEP run of 13 and 14 rows before any of their results is used for an article or for fabrication.
+   **Linear-pol state diagram: the main figure from 2026-12-10.** Rows of the 16-row metasurface against phi, with
+   the circular-pol map as the theory reference. Stage 1 (b15, the four fitted designs, 48 runs) is set up; the
+   other six row counts follow after their MEEP fits. Protocol and readings in "Linear-pol state diagram" below.
 4. **More seeds** for the borderline points of the large-box diagram (one seed per point so far), before the
    figure goes into the article.
 5. **Experiment track:** d1 and d2 in the light spot and in a wall. The light spot needs a drive
@@ -336,6 +339,94 @@ Readings, written before the runs:
 |---|---|
 | 14 rows separate at phi 0.5, 13 rows do not | The circular map carries over by loop radius; next a MEEP run of 14 rows, then seeds and 16x |
 | Neither separates | The non-uniform loops shift the dense region: run 15 rows (67 um) and a circular-pol run at the same loop radius side by side |
+
+### Linear-pol state diagram: the main figure from 2026-12-10 (stage 1 set up as `GRIDS["b15"]`)
+
+**Decision (2026-12-10):** the article's main state diagram is linear polarization, with the number of filled rows of
+the 16-row metasurface as the control parameter. Every point is a particle with a design. The circular-pol map stays
+as the theory reference (any R_T, constant turning rate) and is compared with it.
+
+**Why this is a clean comparison.** From 4 to 13 rows kappa stays at 1.77-1.79 (row_model; fitted designs 1.62-1.92),
+while the loop radius runs from 4.8 to 20 um (30 and 67 um at 14 and 15 rows, straight and locked at 16). So rows
+sweep the same loop radius as the circular x-axis, and the one difference is that the turning rate depends on the
+orientation (by about 3.5x around a loop). The speed also changes with the rows (1.0-4.4 um/s, 7.9 um/s locked).
+Since the force only sets the time scale, every run has the same **path length** instead of the same time.
+
+**What is carried over from the circular map, and what is left out.**
+* Kept: 4x box (the states did not change from the 1x box to the 4x and 16x boxes, b9), random start, energy rule (P: stopped >= 0.25 and
+  head-on >= 0.3; D: E_contact >= 1.3), 16x slab against random start inside D (b13).
+* Left out: the 1x box, 1500 s runs (too short for the dense phase: E_contact still rose, b10/b11), points added
+  near the lines one at a time, rho_disp, one seed per point, L_c as the colour.
+* From the papers in `articles/` (all from the Wittkowski group): a regular grid; one continuous order parameter as a
+  colour map, with the borders where it changes its trend; per-particle interaction energy for circle swimmers and
+  orientation-dependent propulsion (Bickmann et al. 2022, Bröker et al. 2023), because it copes with clusters that
+  rotate, break and re-form and does not depend on the box; several seeds per point; a random start gives a
+  spinodal-like border, a cluster start can stay clustered inside the binodal (Bröker et al. 2024, 3D); a size
+  check with a larger box; local rather than global polar order for anisotropic particles (Bröker et al. 2024,
+  ellipsoids); and record the cluster shape, since a pi-periodic dependence on orientation gave elongated clusters and
+  circulating currents (Bröker et al. 2023).
+
+**Stages.**
+
+0. **MEEP fits of rows 6, 10, 11, 13, 14, 15** (by the user), at 30 uW, three polarization angles (0, 45, 90 deg)
+   give the A, B, C of FX, FY and TZ; stored as the existing fits (`results/publication_trajectories/*_linear_30uW`,
+   `force.fitted_coefficients`). Then `row_model` gets these as measured designs, and a table per row count: loop
+   radius, period, mean speed, kappa, single-particle heading order. 13-15 rows matter most: near the locking point
+   (about 15.5 rows) the radius is sensitive to small errors. Stage 1 does not wait for this.
+1. **Main grid**, 4x box, random start, seeds 0 and 1:
+   * rows 4, 6, 8, 10, 11, 12, 13, 14, 15, 16 (loop radius 4.8, 5.8, 7.3, 9.8, 11.9, 14.9, 20, 30, 67 um, locked),
+     about even in loop radius up to 30 um;
+   * phi 0.1, 0.2, 0.3, 0.4, 0.5, 0.6;
+   * 60 points, 120 runs. Path length 7245 um (2173 sides) = a 3000 s circular run at 2.415 um/s;
+     T = path / mean speed, rounded to 100 s.
+   * **b15 = the four fitted designs now** (48 runs, below); **b16 = the six MEEP rows** (72 runs) when stage 0 is done.
+2. **Measures**, per run over the second half: stopped, head-on, E_contact, E_pot, L_c, largest cluster, two-peak
+   test (3 and 5 l); for linear pol: global and local polar order against shuffled headings, nematic order, lane order
+   against `lane_rand`, domain anisotropy of S(k) (as `validity_checks/b14.py`); and the change between the third and
+   fourth quarter (break-up and re-forming as in b14 shows as large swings of the largest cluster and L over time).
+3. **Classification and figure.** The energy rule as for the circular map, so the two compare directly. Colour =
+   E_contact (log), not L_c. Check that 1.3 still lies in a gap of the data; if not, the D border goes where E_contact
+   jumps against rows or phi. A new state gets its own measure only if the data shows one (lanes at 16 rows, a
+   fluctuating dense state). A point is decided when both seeds agree; otherwise a third seed. x-axis: rows, top axis:
+   loop radius.
+4. **Inside D:** a 16x slab start and a 16x random start at each dense point with phi 0.5-0.6 (b13 protocol, path
+   length as above): phase separated, finite domains, or depends on the start. Expected 4-6 points.
+5. **Size check:** one 16x random start per state (2-3 runs).
+6. Optional, **mechanism:** kappa sweep at fixed loop radius with the generic constant-speed `linear` drive (kappa
+   infinite = circular, 3, 1.8, 1.3) at phi 0.5-0.6 and 20 um, where b14 differed most from circular pol.
+
+**b15 (set up 2026-12-10, `GRIDS["b15"]`): the four fitted designs.** 48 runs = d5, d2, d6, d1 x phi 0.1-0.6 x
+seeds 0, 1, 4x box, random start, each design's own fitted coefficients (`fitted_linear`):
+
+| Design | Rows | Loop radius | kappa | Mean speed | T (same path) | Locking strength Lambda = tau2 / (F l/2) |
+|---|---:|---:|---:|---:|---:|---:|
+| d5 | 4 | 4.7 um | 1.62 | 0.98 um/s | 7400 s | (loops) |
+| d2 | 8 | 7.4 um | 1.82 | 2.26 um/s | 3200 s | (loops) |
+| d6 | 12 | 14.2 um | 1.92 | 3.50 um/s | 2100 s | (loops) |
+| d1 | 16 | locked along +-x | 0 | 7.93 um/s | 900 s | 0.06 |
+
+Cost from b14 (4x, 3000 s, phi 0.5-0.6: 3.0-3.2 h per run with 3 workers on a GPU), scaled with T and N: about
+110 worker-hours, so about 18 h on both GPUs with 3 workers each (37 h on one). Longest run: d5 at phi 0.6, about
+8.5 h. The points are sorted longest first, so `--worker` striding spreads them. Launch on the remote PC (both GPUs):
+`setsid nohup ./run_queue.sh b15 3 0,1 > /dev/null 2>&1 &`. Trajectories of the T 7400 s runs are about 270 MB each.
+
+Readings, written before the runs (circular-pol reference: the large-box map at the same loop radius):
+
+| Points | Result | Reading |
+|---|---|---|
+| d5, d2 at phi 0.1-0.3 (4.7, 7.4 um: head-on pairs in the circular map) | P (stopped >= 0.25, head-on >= 0.3) for both seeds | Head-on pairs carry over to linear pol |
+| | F, stopped well below the circular value at the same R | The turning that changes around the loop unlocks the pairs: pairs need a constant turning rate |
+| d6 at phi 0.5 | E_contact about 1.3 (b14: 1.32) | Borderline as in b14; read with both seeds |
+| d6 at phi 0.6 | D (circular 12.5-15 um at phi 0.6: D, finite domains in b13) | Dense phase reached by a fitted design |
+| d5, d2, d6 at phi <= 0.4 | F | Expected (circular: F at these radii) |
+| d1 (locked, Lambda 0.06) | lane order well above `lane_rand` | Lanes: a state of the locked end, not in the circular map |
+| | stopped >= 0.25 and head-on >= 0.3 | Head-on arrest as the parked b2 runs at Lambda = 1 (not expected at Lambda 0.06) |
+| | E_contact >= 1.3, largest cluster growing | Clusters as b2 at weak locking (Lambda 0.02: largest cluster 59 % at phi 0.4) |
+| any | E_contact rises by more than 20 % from the third to the fourth quarter | Still changing at this path length: mark it, longer run before the figure |
+| any | Seeds disagree on the state | Borderline: third seed |
+
+Analysis: `validity_checks/b15.py` along the lines of `b14.py` (structure summary, two-peak test, polar / nematic /
+lane order, anisotropy, quarter drift), with the large-box circular map at the same loop radius as reference.
 
 ### Rules for the diagram
 
