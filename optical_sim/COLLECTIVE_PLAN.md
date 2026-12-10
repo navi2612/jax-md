@@ -413,7 +413,11 @@ Cost: a 4x run takes about 3.7 s of wall time per simulated second with 3 worker
 3.4-4.0 at N = 2011-3016), almost independent of N, so T sets the cost: about 170 worker-hours, **about 28 h on
 both GPUs** with 3 workers each (25 h if the low-phi runs are cheaper; not measured below N = 2011). Longest run:
 d5 at T 7400 s, about 7.6 h. `lin_grid` puts the points in snake order, so the 6 workers get equal shares (plain
-sorting gave 37 h). Launch on the remote PC (both GPUs):
+sorting gave 37 h). **Launched 2026-12-10 from commit 26910ed, i.e. still in the plain sorted order:** two
+workers hold both seeds of every 7400 s run, so expect the last runs after about 37 h (26 h if the low-phi runs are
+cheaper); the other four workers finish after 21-26 h. The results do not depend on the order. Do not pull the
+snake order onto the remote PC while L1 runs: a restarted worker would get different shares than the running ones.
+Launch on the remote PC (both GPUs):
 `setsid nohup ./run_queue.sh L1 3 0,1 > /dev/null 2>&1 &`. Trajectories of the T 7400 s runs are about 270 MB each.
 
 Readings, written before the runs (circular-pol reference: the large-box map at the same loop radius):
