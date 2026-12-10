@@ -43,7 +43,7 @@ matches the experiment, but the cluster sizes in it depend on the box.
      effect of its own (non-uniform turning) and needs a measure (L(t) fluctuations, cl swings).
    * A MEEP run of 13 and 14 rows before any of their results is used for an article or for fabrication.
    **Linear-pol state diagram: the main figure from 2026-12-10.** Rows of the 16-row metasurface against phi, with
-   the circular-pol map as the theory reference. Stage 1 (b15, the four fitted designs, 48 runs) is set up; the
+   the circular-pol map as the theory reference. Stage 1 (L1, the four fitted designs, 48 runs) is set up; the
    other six row counts follow after their MEEP fits. Protocol and readings in "Linear-pol state diagram" below.
 4. **More seeds** for the borderline points of the large-box diagram (one seed per point so far), before the
    figure goes into the article.
@@ -340,7 +340,10 @@ Readings, written before the runs:
 | 14 rows separate at phi 0.5, 13 rows do not | The circular map carries over by loop radius; next a MEEP run of 14 rows, then seeds and 16x |
 | Neither separates | The non-uniform loops shift the dense region: run 15 rows (67 um) and a circular-pol run at the same loop radius side by side |
 
-### Linear-pol state diagram: the main figure from 2026-12-10 (stage 1 set up as `GRIDS["b15"]`)
+### Linear-pol state diagram: the main figure from 2026-12-10 (the "L" series; stage 1 set up as `GRIDS["L1"]`)
+
+**Naming:** the runs of this diagram are the **L series** (L1, L2, ...; folders `results/collective_L<n>`, run labels
+`L<n>_...`), numbered apart from the circular-pol batches b1-b14, which stay as they are.
 
 **Decision (2026-12-10):** the article's main state diagram is linear polarization, with the number of filled rows of
 the 16-row metasurface as the control parameter. Every point is a particle with a design. The circular-pol map stays
@@ -379,7 +382,8 @@ Since the force only sets the time scale, every run has the same **path length**
    * phi 0.1, 0.2, 0.3, 0.4, 0.5, 0.6;
    * 60 points, 120 runs. Path length 7245 um (2173 sides) = a 3000 s circular run at 2.415 um/s;
      T = path / mean speed, rounded to 100 s.
-   * **b15 = the four fitted designs now** (48 runs, below); **b16 = the six MEEP rows** (72 runs) when stage 0 is done.
+   * **L1 = the four fitted designs now** (48 runs, below); **L2 = the six MEEP rows** (72 runs) when stage 0 is done.
+     Stages 4-6 get the next L numbers.
 2. **Measures**, per run over the second half: stopped, head-on, E_contact, E_pot, L_c, largest cluster, two-peak
    test (3 and 5 l); for linear pol: global and local polar order against shuffled headings, nematic order, lane order
    against `lane_rand`, domain anisotropy of S(k) (as `validity_checks/b14.py`); and the change between the third and
@@ -395,7 +399,7 @@ Since the force only sets the time scale, every run has the same **path length**
 6. Optional, **mechanism:** kappa sweep at fixed loop radius with the generic constant-speed `linear` drive (kappa
    infinite = circular, 3, 1.8, 1.3) at phi 0.5-0.6 and 20 um, where b14 differed most from circular pol.
 
-**b15 (set up 2026-12-10, `GRIDS["b15"]`): the four fitted designs.** 48 runs = d5, d2, d6, d1 x phi 0.1-0.6 x
+**L1 (set up 2026-12-10, `GRIDS["L1"]`): the four fitted designs.** 48 runs = d5, d2, d6, d1 x phi 0.1-0.6 x
 seeds 0, 1, 4x box, random start, each design's own fitted coefficients (`fitted_linear`):
 
 | Design | Rows | Loop radius | kappa | Mean speed | T (same path) | Locking strength Lambda = tau2 / (F l/2) |
@@ -408,7 +412,7 @@ seeds 0, 1, 4x box, random start, each design's own fitted coefficients (`fitted
 Cost from b14 (4x, 3000 s, phi 0.5-0.6: 3.0-3.2 h per run with 3 workers on a GPU), scaled with T and N: about
 110 worker-hours, so about 18 h on both GPUs with 3 workers each (37 h on one). Longest run: d5 at phi 0.6, about
 8.5 h. The points are sorted longest first, so `--worker` striding spreads them. Launch on the remote PC (both GPUs):
-`setsid nohup ./run_queue.sh b15 3 0,1 > /dev/null 2>&1 &`. Trajectories of the T 7400 s runs are about 270 MB each.
+`setsid nohup ./run_queue.sh L1 3 0,1 > /dev/null 2>&1 &`. Trajectories of the T 7400 s runs are about 270 MB each.
 
 Readings, written before the runs (circular-pol reference: the large-box map at the same loop radius):
 
@@ -425,7 +429,7 @@ Readings, written before the runs (circular-pol reference: the large-box map at 
 | any | E_contact rises by more than 20 % from the third to the fourth quarter | Still changing at this path length: mark it, longer run before the figure |
 | any | Seeds disagree on the state | Borderline: third seed |
 
-Analysis: `validity_checks/b15.py` along the lines of `b14.py` (structure summary, two-peak test, polar / nematic /
+Analysis: `validity_checks/L1.py` along the lines of `b14.py` (structure summary, two-peak test, polar / nematic /
 lane order, anisotropy, quarter drift), with the large-box circular map at the same loop radius as reference.
 
 ### Rules for the diagram

@@ -54,7 +54,7 @@ def _json(path):
 
 def build_index():
     rows = []
-    for meta_file in sorted(RESULTS_DIR.glob("collective_b*/*/metadata.json")):
+    for meta_file in sorted(RESULTS_DIR.glob("collective_*/*/metadata.json")):
         d = meta_file.parent
         m = json.loads(meta_file.read_text())
         prov = m.get("force_provenance", {})
