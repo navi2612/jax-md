@@ -1,7 +1,9 @@
 # Observed collective effects
 
-**Status 2026-12-08: the section "Current state (2026-12-07)" comes first and holds; b12 (full phase separation at
-phi 0.5, R_T 40 um in the 16x box) is added to it.** It replaces the state
+**Status 2026-12-10: the section "Current state (2026-12-07)" comes first and holds; b12 (full phase separation at
+phi 0.5, R_T 40 um in the 16x box) and b13 (where phase separation ends inside D: R_T 20-25 um at phi 0.5, 15-20 um
+at phi 0.6; finite domains below) are added to it. b14 (linear pol, metasurface with 13 and 14 of 16 rows) has a
+section of its own after b13.** It replaces the state
 rule of the section of 2026-12-04 (rho_disp >= 1, states even and clustered); the measurements of that
 section stand. The sections after it are from 2026-11-18 and 2026-11-19. Their numbers stand, but their state
 names and some of their readings are replaced (see "What changed").
@@ -67,9 +69,12 @@ Figure: `results/state_diagrams/squares_phase_diagram.png` (copy in `figures/sta
 `squares_large_box_table.csv` (new columns L_c, E_pot, E_contact, z_loaded, state_rho = state of the old rule).
 Same 77 runs as on 2026-12-04 (16x box for phi <= 0.25, 4x above, 1500 s, seed 0).
 
-Since 2026-12-08 the figure marks the two dense points tested in the 16x box with a diamond
-(`squares_phase_diagram.SEPARATED_16X`): filled at phi 0.5, R_T 40 um (phase separated, b12), open at R_T 20 um
-(finite domains, b11). States and lines are unchanged; the other dense points are not tested for phase separation.
+Since 2026-12-10 the figure splits D by the 16x tests of b11-b13 (`squares_phase_diagram.TESTED_16X`, diamonds):
+filled = phase separated (phi 0.5 at R_T 25, 30, 40 um; phi 0.6 at 20 um), open = finite domains (phi 0.6 at 12.5
+and 15 um), half filled = depends on the start (phi 0.5 at 20 um; open from b11 until b13). A dashed line
+(`PS_EDGE`) marks where phase separation ends, drawn only between phi 0.5 and 0.6; the regions are labelled
+"Phase separated" and "Finite domains". The E_contact states and lines are unchanged. Not tested: the dense
+points at phi 0.45 and 0.4 and at R_T 80 um. (2026-12-08 to 12-10: two diamonds only, 40 um filled, 20 um open.)
 
 **51 fluid, 17 head-on pairs, 9 dense phase, 14 borderline.** Against the old rule: the 17 head-on points are the
 same, the 21 even points are fluid, the 39 clustered points split into 30 fluid and 9 dense.
@@ -105,6 +110,10 @@ L_c in particle sides, random starts, against the box:
   finite clusters, not arrested phase separation.) At R_T 40 um the domains coarsen until one domain fills the 16x
   box (b12, 9000 s; L_c / box 0.44): full phase separation, one seed. Straight squares in 16x: not decided.** Bickmann et al. leave exactly this
   open: at which angular speed full phase separation gives way to arrested phase separation.
+* **Update from b13 (2026-12-10):** a 16x slab at phi 0.5, R_T 20 um stays one domain for 3000 s, so this point
+  depends on the start (finite domains from a random start, a slab survives) rather than plainly finite. Seed 1 at
+  R_T 40 um separates as seed 0. The line between phase separation and finite domains lies at R_T 20-25 um at
+  phi 0.5 and 15-20 um at phi 0.6; see "b13" below.
 
 ### b11: two-density test at 3000 s (2026-12-07)
 
@@ -230,6 +239,94 @@ seed 1 separated more weakly than seed 0), and the slab is still reshaping at 30
   of the state rule, so the rule is unaffected, but E_pot / N is not a state variable of the dense phase: values
   from runs with different histories do not compare.
 
+### b13: where does phase separation end inside D? (2026-12-10)
+
+10 runs, seed 0 unless stated: six 16x slab starts of 3000 s (phi 0.6 at R_T 12.5, 15, 20 um; phi 0.5 at 20, 25,
+30 um), three 4x random starts of 3000 s at phi 0.6 (12.5, 15, 20 um), and seed 1 at phi 0.5, R_T 40 um in 16x for
+6000 s. Readings written in `COLLECTIVE_PLAN.md` before the runs. Script `validity_checks/b13.py`, tables
+`results/validity_check/b13_{time,density,exchange}.csv`, snapshots `b13_frames.png` (`b13.py --frames`). cl:
+largest cluster / N; fd: dense share (particles with phi_loc > 0.55); L: domain length of `hysteresis.series`, as in
+b12; dip at 3 l / 5 l. Slab values over the last 1000 s (dip: 2500-2999 s).
+
+| Point | 16x slab | Random start | Reading (plan, "Point") |
+|---|---|---|---|
+| phi 0.5, 30 um | cl 0.76-0.78, fd 0.77-0.78; dip 0.15 / 0.13; peaks 0.11 / 0.99; L flat 31-32 l | two densities (b10, 4x, dip 0.24) | **Phase separated** |
+| phi 0.5, 25 um | cl 0.78-0.80, fd 0.77-0.78; dip 0.15 / 0.13; peaks 0.11 / 0.95; L flat 31-32 l | seed 0 two densities, seed 1 not (b11, 4x) | **Phase separated** (random side seed-dependent) |
+| phi 0.5, 20 um | cl 0.73, fd 0.73-0.74; dip 0.21 / 0.16; peaks 0.18 / 0.95; L falls 30 -> 27 l | no two densities (b11, 4x and 16x, dip 0.89-0.97) | **Depends on the start** |
+| phi 0.6, 20 um | cl 0.81-0.82, fd 0.83; dip 0.24 / 0.19; peaks 0.14 / 0.99; L flat 32 l | dip 0.99 -> 0.69 (3 l), 0.88 -> 0.59 (5 l), peaks 0.28 / 0.92 | **Phase separated**, weak from the random side |
+| phi 0.6, 15 um | cl 0.80 -> 0.71, fd 0.76; dip 0.60 -> 0.82 (3 l); L 24 -> 18.7 l | dip 0.77 / 0.75, L 18.7 l | **Finite domains** |
+| phi 0.6, 12.5 um | cl 0.79 -> 0.67, fd 0.73, still falling; low peak at 0.35-0.39; L 23 -> 20 l | one peak (0.53-0.57), L 14 l | **Finite domains** (still breaking up at 3000 s) |
+
+* **Phase separation ends at R_T 20-25 um at phi 0.5 and 15-20 um at phi 0.6.** Above, a box-filling slab stays one
+  domain (cl within 0.05 of fd, L flat at 31-32 l as the b12 slab, peaks at the reference densities) and a random
+  start reaches two densities. Below, the slab breaks up.
+* **Below the line the domains have a size of their own.** At phi 0.6, 15 um the slab breaks up to L 18.7 l, the
+  value the 4x random start reaches; the dip rises from 0.60 to 0.82 as the slab goes. At 12.5 um the gas between
+  the domains is a fluid of phi about 0.35 rather than a gas (low peak 0.35-0.39 against 0.0-0.2). So the lower
+  part of D (phi 0.6 at 12.5-15 um) is dense domains of finite size, as phi 0.5 at 20 um from a random start.
+* **phi 0.5, 20 um holds a slab but does not form one.** By the written criteria the slab survives (dip 0.21,
+  cl = fd, exchange rising), while no random start at this point shows two densities (b11, 4x and 16x, 3000 s).
+  The b8 slab at this point dissolved in the 4x box, so the box matters. Two readings: a binodal region (the
+  coexistence is stable but a random start cannot nucleate it), or slow formation. The slab is still changing: L
+  falls 30 -> 29 -> 27.5 -> 27 l over the last 1000 s, and the snapshot at 3000 s shows the band pinching off two
+  pieces while cl stays at fd. Not decided at 3000 s.
+* **Trend in phi, within the spacing of the points.** Spontaneous two densities (random start) need 25-30 um at
+  phi 0.5 but appear at 20 um at phi 0.6 (weak, dip still falling), as Bickmann et al. predict (the spinodal moves
+  to higher density as the circles tighten). For the slab the line is 20-25 um and 15-20 um. Both shifts are one
+  grid step.
+* **Seed 1 at phi 0.5, R_T 40 um (16x, 6000 s) agrees with seed 0.** Dip 0.59 / 0.40 / 0.24 at 1500 / 3000 / 6000 s
+  (seed 0 in b12: 0.35 at 3000 s, 0.21 at 6000 s); peaks 0.14 / 0.99; cl 0.40 -> 0.66 -> 0.71 at 1500 / 3000 / 6000 s
+  against fd 0.76, still rising; L 20 -> 23 -> 28 l. Reading (plan): **phase separation at R_T 40 um stands with two
+  seeds**; seed 1 is slower, as in 4x.
+* **The coexistence is dynamic in every surviving slab.** Of the particles deep in the slab at t = 0, 31-42 % have
+  been deep in the gas by 3000 s and the share still rises in the second half; of the gas particles, 64-90 % have
+  been deep in the dense phase. Seed 1, from 3000 s: 38 % within 3000 s, as in b12.
+* Limits: one seed per slab, 3000 s; phi 0.5 at 20 um and phi 0.6 at 12.5 um still change at the end. The random
+  side at phi 0.6 is from the 4x box only.
+
+### b14: linear polarization, metasurface with 13 and 14 of 16 rows (2026-12-10)
+
+6 runs, 4x box, random start, 3000 s, seed 0, static linear polarization along x, coefficients of `row_model.py`
+(13 and 14 rows interpolated, d6 fitted). Readings written in `COLLECTIVE_PLAN.md` before the runs. Script
+`validity_checks/b14.py`, tables `results/validity_check/b14_{time,density,order}.csv`, snapshots `b14_frames.png`
+(`b14.py --frames`). The circular-pol references are 4x random starts, seed 0, at the same loop radius and phi
+(b6, b10, b11, b13). E_contact, L_c / box and cl1 from the batches' `structure_summary.csv`.
+
+| Run | Loop radius | E_contact lin / circ | Dip 3 l, 1000-1499 -> 2500-2999 s (circ, late) | cl1 lin / circ | Reading (plan) |
+|---|---:|---:|---|---:|---|
+| 14 rows, phi 0.5 | 30.4 um | 3.48 / 3.49 (30 um) | 0.22 -> 0.57 (0.24) | 0.74 / 0.79 | Between: weak, a second seed |
+| 14 rows, phi 0.6 | 30.4 um | 5.14 / 4.64 (40 um) | 0.45 -> 0.57 (0.29) | 0.89 / 0.88 | Between (expected <= 0.5) |
+| 14 rows, phi 0.4 | 30.4 um | 1.39 / 1.43 (40 um) | 1.00 -> 1.00 (0.79) | 0.34 / 0.53 | Expected, not decisive |
+| 13 rows, phi 0.5 | 20.0 um | **1.89** / 1.30 (20 um) | 0.95 -> 0.74; 5 l: 0.91 (0.89) | 0.61 / 0.59 | Dense, finite domains: expected |
+| 13 rows, phi 0.6 | 20.0 um | **4.33** / 2.62 (20 um) | 0.52 -> 0.73 (0.69) | 0.84 / 0.81 | **Dense phase reachable with 13 rows** |
+| d6 (12 rows), phi 0.5 | 14.2 um | **1.32** / 0.94 (15 um) | 1.00 -> 1.00 (1.00) | 0.37 / 0.37 | On the cut 1.3 (expected below) |
+
+* **The dense phase starts about where the loop radius says, and earlier at small radii.** At 30 um E_contact of
+  linear and circular pol agree (3.48 / 3.49). At 14-20 um the linear loops give 40-65 % more (1.89 against 1.30,
+  4.33 against 2.62, 1.32 against 0.94). The fitted design d6 lies on the cut of D at phi 0.5. A guess not tested:
+  the turning rate changes about 3.5x around a linear-pol loop, and the slow-turning stretches act like a larger
+  radius. One seed per run, and the circular references themselves scatter between seeds (25 um: 2.58 for seed 0).
+* **Linear-pol domains do not keep coarsening; they break up and re-form.** 14 rows at phi 0.5 form one domain
+  faster than circular 30 um (L 27.5 l at 1000-1499 s against 22.5; cl 0.85 against 0.78) and then lose it: L
+  22.7, 21.3, 25.4, 22.5, 19.8, 21.1 l over 1500-3000 s, cl swinging 0.67-0.83, dip from 0.22 back to 0.57. The
+  circular run grows steadily to 28 l and dip 0.24. 14 rows at phi 0.6: L 31 l at 1500-1749 s, then 21-25 l
+  (circular 40 um: grows to 30 l). 13 rows at phi 0.6: 26 l, then 19-22 l. The snapshots show a compact domain that
+  splits into pieces and re-forms. Not seen under circular pol at any point. One seed, 4x box.
+* **No collective alignment, no lanes, no stretched domains.** Global heading order S = |<e^{2 i theta}>| is
+  0.03-0.05 (circular 0.01-0.03), far below the single-particle value of 0.28-0.32 (noise-free loop, time
+  average). Deep in the gas 0.09-0.13 (circular 0.04-0.06): collisions reset the loops before the bias builds up.
+  Local polar order against shuffled headings, and lane order against `lane_rand`, are as in the circular runs
+  (P_loc 0.29-0.36 against 0.21-0.24; lane 0.18-0.22 against 0.12-0.19). Domain anisotropy of S(k) at
+  |k| < 2 pi / (6 l), sum S (ky^2 - kx^2) / sum S k^2: -0.02 to 0.03, within the frame scatter (0.03-0.06) and the
+  circular runs (-0.06 to 0.03). Reading (plan): the energy rule needs no polar or nematic order parameter here.
+* **Correction to the plan:** a single particle spends more time heading along y, perpendicular to the
+  polarization, not along x: <cos 2 theta> = -0.29 for 13 and 14 rows (the torque magnitude is smallest at
+  theta = 90 deg, 617 against 2002 pN nm at theta = 0).
+* **Together (plan):** 14 rows separate only weakly and not stably, 13 rows do not separate (dense, finite).
+  Neither "the circular map carries over" nor "neither separates" fits cleanly: the onset of the dense phase
+  carries over by loop radius (or comes earlier), the stability of phase separation does not.
+* Limits: one seed, 4x box, 3000 s; the coefficients of 13 and 14 rows are an interpolation, not a field simulation.
+
 ### Limits of the new rule
 
 * **E_contact grows with time and box inside dense domains:** phi 0.5, R_T 40 um: 1.41, 1.47, 1.85 in the 1x, 4x,
@@ -247,6 +344,8 @@ seed 1 separated more weakly than seed 0), and the slab is still reshaping at 30
 * `python analysis.py --structure results/collective_b<n> 12`: adds E_pot, E_contact, z_loaded, L_c (and per-quarter
   values; time series in `structure.npz`). Recomputed for b1-b11 on 2026-12-07; the earlier values are unchanged.
 * `squares_map.classify_dense`, `large_table`, `long_table`; `squares_phase_diagram.py` draws the figure.
+* `validity_checks/b13.py` (slab measures, two-peak test, exchange) and `validity_checks/b14.py` (linear pol against
+  circular references: two-peak test, E_contact, heading order, domain anisotropy); `--frames` writes the snapshots.
 * The old rule (`squares_map.classify`) is still used by the 1x figures `squares_map.png` and `states_explained.png`.
 
 ## Current state (2026-12-04)

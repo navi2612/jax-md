@@ -28,11 +28,20 @@ matches the experiment, but the cluster sizes in it depend on the box.
 3. **b11: done 2026-12-07** (split the clustered state at phi 0.5; two densities in 16x at R_T 40 um, still coarsening).
    **b12: done 2026-12-08:** full phase separation at phi 0.5, R_T 40 um in 16x, from both sides (one seed), see
    "b12" below. Still open there: a second seed in 16x.
-   **b13 (next): the line between phase separation and finite domains inside D**, 16x slab starts at phi 0.5 and 0.6,
-   and the second seed at R_T 40 um, see "b13" below.
-   **b14 (set up 2026-12-08): can a real metasurface reach the dense phase?** Under circular pol the fitted designs
-   reach only R_T 3.4-11.4 um. Under linear pol the 16-row metasurface loops at about 3.7 um / (1 - rows/16):
-   13 and 14 rows (20, 30 um, interpolated) and d6 at phi 0.4-0.6, see "b14" below.
+   **b13: done 2026-12-10:** phase separation ends at R_T 20-25 um at phi 0.5 and 15-20 um at phi 0.6; below, finite
+   domains (phi 0.6 at 12.5 and 15 um). phi 0.5 at 20 um depends on the start (a slab survives, a random start never
+   separates). Seed 1 at R_T 40 um confirms b12. The diagram splits D accordingly (diamonds and a dashed line).
+   **b14: done 2026-12-10:** 13 rows reach the dense phase (E_contact above circular pol at the same loop radius);
+   14 rows separate only weakly, and the domains break up and re-form instead of coarsening; d6 lies on the cut of
+   D at phi 0.5; no collective alignment. Results of both in `COLLECTIVE_FINDINGS.md`.
+   **Next, open from b13 and b14** (not set up yet):
+   * phi 0.5, R_T 20 um: continue the 16x slab to 6000 s (stays, or breaks up to the random start?), and a 16x
+     random start of 6000 s (does it nucleate?). This decides binodal region against finite domains.
+   * phi 0.6, R_T 12.5 um: continue the slab (still breaking up at 3000 s).
+   * 14 rows, phi 0.5: a second seed in 4x and a 16x run, and a circular-pol run at R_T 30 um with the same seed:
+     is the break-up and re-forming of linear-pol domains real and box-independent? If yes, it is a collective
+     effect of its own (non-uniform turning) and needs a measure (L(t) fluctuations, cl swings).
+   * A MEEP run of 13 and 14 rows before any of their results is used for an article or for fabrication.
 4. **More seeds** for the borderline points of the large-box diagram (one seed per point so far), before the
    figure goes into the article.
 5. **Experiment track:** d1 and d2 in the light spot and in a wall. The light spot needs a drive
@@ -214,7 +223,7 @@ gone, exchange in the second half (`ever_gas` 0.26 -> 0.37, `ever_dense` 0.51 ->
 over the last 1000 s but stays one domain. **Both together: full phase separation at phi 0.5, R_T 40 um, from both
 sides.** Open: one seed in 16x; the slab is still reshaping at 3000 s.
 
-### b13: where does phase separation end inside the dense region? (set up 2026-12-08 in `GRIDS["b13"]`)
+### b13: where does phase separation end inside the dense region? (set up 2026-12-08 in `GRIDS["b13"]`, done 2026-12-10)
 
 The diagram's dense phase (D) mixes two things: at phi 0.5 it is phase separated at R_T 40 um (b12) and finite
 domains at 20 um (b11). b13 looks for the line between them. b12 showed that a 16x slab start of 3000 s reaches the
@@ -267,7 +276,7 @@ the spinodal to higher density, so phase separation could reach smaller R_T at p
 Analysis: a script along the lines of `validity_checks/b12.py` (slab measures, two-peak test, exchange), written
 while the runs go and tested on b12.
 
-### b14: can a real metasurface reach the dense phase? Linear pol, 13 and 14 of 16 rows (set up 2026-12-08 in `GRIDS["b14"]`)
+### b14: can a real metasurface reach the dense phase? Linear pol, 13 and 14 of 16 rows (set up 2026-12-08 in `GRIDS["b14"]`, done 2026-12-10)
 
 Why: under circular polarization the fitted designs reach only R_T 3.4-11.4 um (d1, the full metasurface, gives the
 largest radius), below the dense phase (from 12.5 um at phi 0.6, 20 um at phi 0.5) and phase separation (25-30 um).
@@ -290,7 +299,7 @@ coefficients of 13 and 14 rows are an interpolation between two measured designs
 result is used for an article or for fabrication. Provenance class `interpolated_design`.
 
 Differences from the circular-pol map at the same radius: the turning rate changes about 3.5x around a loop
-(kappa 1.7-1.8), and the headings prefer the polarization axis (x) already for one particle (S about 0.31). Both can
+(kappa 1.7-1.8), and the headings prefer one axis already for one particle (S about 0.31; it is y, perpendicular to the polarization, not x as first written: b14 in `COLLECTIVE_FINDINGS.md`). Both can
 change where the dense phase starts.
 
 6 runs, 4x box, random start, 3000 s, seed 0, as the circular-pol comparison runs:

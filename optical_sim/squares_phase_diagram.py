@@ -13,9 +13,10 @@ States since 2026-12-07 (``squares_map.classify_dense``): P head-on pairs (stopp
 colour is the characteristic length L_c, which shows how clustered the fluid is without a threshold.
 The lines are where the thresholds are crossed, with the measured quantities interpolated linearly in
 (log R_T, phi) on a triangulation of the points. A small square next to a point marks a 3000 s run
-(b10, b11) whose state differs from the 1500 s run. "D" does not distinguish finite dense domains from
-one phase-separated domain; a diamond marks the two dense points tested for that in the 16x box
-(SEPARATED_16X: phase separated at phi 0.5, R_T 40 um, b12; finite domains at R_T 20 um, b11). The panel next to the diagram gives the definitions and the decision.
+(b10, b11) whose state differs from the 1500 s run. Inside "D", diamonds mark the dense points tested for
+phase separation with 16x slab starts and random starts (TESTED_16X, b11-b13): phase separated, finite domains,
+or dependent on the start; a dashed line (PS_EDGE) marks where phase separation ends, between phi 0.5 and 0.6
+(R_T 20-25 um at phi 0.5, 15-20 um at phi 0.6). The panel next to the diagram gives the definitions and the decision.
 
 The figure of the earlier rule (rho_disp >= 1, states even and clustered) is in git history
 (commit 4b5dde0); its 1x version is kept in figures/state_diagrams/squares_phase_diagram_1x.png.
@@ -29,6 +30,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib import patheffects
 from matplotlib.collections import PolyCollection
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
 from scipy.interpolate import LinearNDInterpolator
@@ -47,10 +49,24 @@ LINE = {"P": "#b52a2a", "D": INK}
 LC_CMAP = LinearSegmentedColormap.from_list(
     "lc", ["#f3f8fe", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac"])
 LC_NORM = LogNorm(3.0, 30.0)
-# Dense points tested for phase separation in the 16x box with longer runs (COLLECTIVE_FINDINGS.md, "b11", "b12"):
-# True = one domain fills the box from a random start (9000 s) and from a slab start (3000 s), two densities;
-# False = finite domains, no two densities (3000 s). Not measured from the map runs, so written here by hand.
-SEPARATED_16X = {(0.5, 40.0): True, (0.5, 20.0): False}
+# Dense points tested for phase separation in the 16x box with longer runs (COLLECTIVE_FINDINGS.md, "b11"-"b13").
+# Not measured from the map runs, so written here by hand:
+#   "S" phase separated: a 16x slab stays one box-filling domain for 3000 s (cl = dense share, dip <= 0.5, exchange
+#       with the gas), and a random start reaches two densities (40 um: 16x, 9000 s seed 0 and 6000 s seed 1;
+#       25, 30 um: 4x; phi 0.6 at 20 um: 4x, dip 0.69 and still falling, weak)
+#   "U" depends on the start: the slab stays, the random start never shows two densities (phi 0.5, 20 um: b11
+#       16x random 3000 s, b13 16x slab)
+#   "F" finite domains: the slab breaks up to the domain size of the random start, no two densities
+# R_T 25 and 30 um are not map points; their diamonds stand alone.
+TESTED_16X = {(0.5, 20.0): "U", (0.5, 25.0): "S", (0.5, 30.0): "S", (0.5, 40.0): "S",
+              (0.6, 12.5): "F", (0.6, 15.0): "F", (0.6, 20.0): "S"}
+# Where phase separation ends inside D (b13): between the last "F"/"U" and the first "S" point, geometric mean,
+# drawn only over the tested phi range (0.5-0.6).
+PS_EDGE = [(np.sqrt(20.0 * 25.0), 0.5), (np.sqrt(15.0 * 20.0), 0.6)]
+EDGE_STYLE = dict(color="#ffffff", lw=1.6, ls=(0, (4, 2.5)),
+                  path_effects=[patheffects.Stroke(linewidth=3.2, foreground=INK), patheffects.Normal()])
+DIAMOND = {"S": dict(mfc=INK, fillstyle="full"), "F": dict(mfc="white", fillstyle="full"),
+           "U": dict(mfc=INK, fillstyle="left", markerfacecoloralt="white")}
 SNAPS = [("F", 0.4, 5.0, "Fluid, even"), ("F", 0.325, 20.0, "Fluid, finite clusters"),
          ("P", 0.175, 7.5, "Head-on pairs"), ("D", 0.6, 40.0, "Dense phase")]
 
@@ -105,13 +121,16 @@ def diagram(ax, t, long):
         if len(m) and g.state.nunique() == 1 and g.state.iloc[0] != m.state.iloc[0]:
             mk, ms, fc, ec = MK[g.state.iloc[0]]
             ax.plot(rt / 1.075, p + 0.016, mk, ms=5.5, mfc=fc, mec=ec, mew=0.8, zorder=4, clip_on=False)
-    for (p, rt), sep in SEPARATED_16X.items():
-        ax.plot(rt * 1.075, p + 0.016, "D", ms=6.0, mfc=INK if sep else "white", mec=INK, mew=1.0, zorder=4,
-                clip_on=False)
+    for (p, rt), s in TESTED_16X.items():
+        on_map = ((t.phi == p) & (t.R_T == rt)).any()
+        ax.plot(rt, p + (0.022 if on_map else 0.0), "D", ms=6.0, mec=INK, mew=1.0,
+                zorder=4, clip_on=False, **DIAMOND[s])
+    ax.plot(*zip(*PS_EDGE), **EDGE_STYLE, zorder=2.5)
     lab = dict(fontsize=11, fontweight="bold", color=INK, zorder=5, ha="center", va="center")
     ax.text(6.7, 0.47, "Fluid", **lab)
     ax.text(9.0, 0.125, "Head-on\npairs", **{**lab, "color": LINE["P"]}, linespacing=1.0)
-    ax.text(45, 0.585, "Dense phase", **{**lab, "color": "#ffffff"})
+    ax.text(45, 0.555, "Phase separated", **{**lab, "color": "#ffffff"})
+    ax.text(15.3, 0.572, "Finite\ndomains", **{**lab, "fontsize": 8.5, "color": "#ffffff"}, linespacing=1.0)
     ax.set_xscale("log")
     ax.set_xlim(RTS[0] / 1.07, RTS[-1] * 1.07)
     ax.set_ylim(0.075, 0.625)
@@ -209,9 +228,10 @@ def rules(ax):
     arrow(0.3, 0.265, 0.3, 0.19, "no", 0.34, 0.228)
     ax.text(0, 0.085, "Lines: where a threshold is crossed, interpolated\nbetween the points. Ringed: moving one "
             "threshold\nby 15 % changes the state. Small marker: state of a\n3000 s run (1500-3000 s) where it "
-            "differs.\nDiamonds: tested in the 16x box with longer runs.\nFilled: one domain fills the box from "
-            "random and\nslab start (9000 s). Open: finite domains, no two\ndensities. Other dense points not "
-            "tested.", fontsize=8.5, color=MUTED, va="top", linespacing=1.25)
+            "differs.\nDiamonds: dense points tested with a 16x slab start\n(3000 s) and a random start. "
+            "Filled: the slab stays\none domain and the random start separates. Open:\nthe slab breaks up "
+            "(finite domains). Half: the slab\nstays, the random start does not separate. Dashed:\nwhere "
+            "phase separation ends, φ 0.5-0.6.", fontsize=8.5, color=MUTED, va="top", linespacing=1.25)
 
 
 def figure(t, long):
@@ -258,11 +278,10 @@ def figure(t, long):
     h.append(plt.Line2D([], [], ls="none", marker="o", ms=16, mfc="none", mec=INK, mew=1.0, label="Ringed: borderline"))
     h.append(plt.Line2D([], [], ls="none", marker="s", ms=5.5, mfc=INK, mec="white",
                         label="Small: 3000 s run differs"))
-    h.append(plt.Line2D([], [], ls="none", label=" "))           # empty slot: the two diamonds share a column
-    h.append(plt.Line2D([], [], ls="none", marker="D", ms=6.0, mfc=INK, mec=INK, mew=1.0,
-                        label="16x box: phase separated"))
-    h.append(plt.Line2D([], [], ls="none", marker="D", ms=6.0, mfc="white", mec=INK, mew=1.0,
-                        label="16x box: finite domains"))
+    h.append(plt.Line2D([], [], **EDGE_STYLE, label="End of phase separation"))
+    for s, name in (("S", "phase separated"), ("U", "depends on start"), ("F", "finite domains")):
+        h.append(plt.Line2D([], [], ls="none", marker="D", ms=6.0, mec=INK, mew=1.0, label=f"16x box: {name}",
+                            **DIAMOND[s]))
     fig.legend(handles=h, loc="lower left", bbox_to_anchor=(0.8 / W, 0.03), ncol=3, frameon=False,
                fontsize=10, labelcolor=INK, handletextpad=0.3, columnspacing=1.3)
     return fig
