@@ -342,6 +342,50 @@ b12; dip at 3 l / 5 l. Slab values over the last 1000 s (dip: 2500-2999 s).
   about 1. Ours is 58-930 (R_T 80 to 5 um), and their critical Pe would be about 1.4e5 at R_T 80 um against our
   Pe of about 2700, i.e. no motility-induced phase separation at all. Only the trends carry over.
 
+### State criteria and their backing in the literature (2026-12-11)
+
+For the methods of the article: which of our criteria come from the papers in `articles/` (all from the Wittkowski
+group), and which are our own. Paper contents are from a read of all six PDFs on 2026-12-10, page numbers of the
+PDF; they were not checked page by page again here.
+
+**How the papers decide MIPS.** None of the six has a numerical condition for phase separation. Each shows one
+continuous order parameter as a colour map and places the border by comparison with an analytical spinodal, a
+sharp rise of the parameter, a change of its trend, or by eye. None tests whether a clustered state is a coarsening
+phase separation or finite clusters; Bickmann et al. name arrested phase separation of circle swimmers as future
+work (p. 7).
+
+| Paper | Order parameter | Border placed by | Threshold |
+|---|---|---|---|
+| Jeggle, Stenhammar, Wittkowski, JCP 152, 194903 (2020): 2D ABPs | L_c | comparison with an earlier boundary and a critical-point estimate (p. 4) | none |
+| Bickmann, Bröker, Jeggle, Wittkowski, JCP 156, 194904 (2022): circle swimmers | E_pot / N on a contact graph | analytical spinodal; Liao & Klapp's boundary (largest cluster about 0.3) (p. 4-6) | none |
+| Bickmann, Bröker, Wittkowski, PRE 108, 044601 (2023): ABPs in traps | E_int / N in the trap | "sudden and sharp" rise, against the spinodal (p. 5-6) | none |
+| Bröker, Bickmann, te Vrugt, Cates, Wittkowski, PRL 131, 168203 (2023): orientation-dependent propulsion | E_int / N | analytical spinodal (p. 3) | none |
+| Bröker, te Vrugt, Jeggle, Stenhammar, Wittkowski, Soft Matter 20, 224 (2024): 3D ABPs | L_c | high L_c, "confirmed by visual inspection" (p. 3-4) | none |
+| Bröker, te Vrugt, Wittkowski, Commun. Phys. 7, 238 (2024): ellipsoids | E_int / N, local polar and nematic order | changes of trend, minima, visual inspection (p. 4) | none |
+
+**Our criteria against this.**
+
+| Our criterion | Where used | Backing |
+|---|---|---|
+| E_contact (energy per loaded contact) as the order parameter of the dense phase | state rule, colour of the diagrams | **Backed:** per-particle interaction energy is the criterion of Bickmann 2022, 2023 and Bröker 2023, argued to cope with rotating, breaking clusters and to be independent of the box (Bickmann 2022, p. 4-5). Per contact instead of per particle is our variant (see "The two new measures") |
+| E_contact >= 1.3 | border of D | **Ours:** a cut inside a gap of our data (1.20-1.40). The papers use no number. To report as a choice, and to cross-check against where E_contact rises sharply |
+| Head-on pairs: stopped >= 0.25 and head-on >= 0.3 | state P | **Ours:** a state specific to squares, not in the papers |
+| Two densities in the local-density histogram (two-peak test, dip) | b10-b14, phase separated vs not | Standard in the wider MIPS literature, **not used in these six papers**; references still to be looked up and checked before the article. Dip <= 0.5 and > 0.8 are our cuts |
+| Domain size against the box (L_c / box), largest cluster = dense share | b11-b13, one box-filling domain vs finite domains | L_c from Stenhammar et al., Soft Matter 10, 1489 (2014), used by Jeggle 2020 and Bröker 2024 (3D); the use for box scaling and the 0.05 margin are ours. Bickmann 2022 warns that L_c and the largest cluster depend on the box, which is why we use them only to compare boxes, not as the state rule |
+| Slab start against random start | b8, b10, b12, b13 | **Partly backed:** Bröker 2024 (3D, p. 5, 11) states that a homogeneous start gives a spinodal-like border while a clustered start can stay clustered between binodal and spinodal; Bickmann 2022 (p. 5) notes MIPS just outside the spinodal for the same reason. Neither runs slab starts. b13 shows this effect at phi 0.5, R_T 20 um |
+| Exchange between the phases | b11-b13 | **Ours:** shows that the coexistence is dynamic, not frozen |
+| Several seeds per point; a larger box as a check | L and C series | **Backed:** Bröker 2024 (3D) uses 6 runs per point and checks with an 8x larger system (p. 3, 5) |
+
+**Consequences for the article.**
+* The state rule and the colour map follow the papers (energy per particle or contact as a colour map). The 1.3
+  cut is presented as our choice in a gap of the data.
+* The split of D into phase separated, finite domains and depends-on-the-start goes beyond these papers and answers
+  a question Bickmann et al. leave open. The methods must name and motivate each test, cite the two-density and
+  coarsening criteria from the wider literature (to be looked up), and call the numerical cuts ours.
+* We have no analytical spinodal to compare with, which is how the papers place their borders: the mapping of
+  Bickmann et al. holds for omega / D_R up to about 1, ours is 58-930 (see "Limits of the new rule"). Our borders rest
+  on the data alone, so seeds and box-size checks carry the weight (L and C series).
+
 ### Scripts
 
 * `python analysis.py --structure results/collective_b<n> 12`: adds E_pot, E_contact, z_loaded, L_c (and per-quarter
