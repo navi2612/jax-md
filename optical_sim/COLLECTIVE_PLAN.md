@@ -455,6 +455,10 @@ a third d1 seed at phi 0.3 and 0.6.
   3000 s markers, 16x diamonds and the definitions panel). In the clean version, dense points at phi 0.5-0.6 not
   tested in 16x take the side of the dashed line; dense points below phi 0.5 are shown as not split. `squares_map.py` is the supporting figure and
   `states_explained.py` shows how the states are measured.
+* **Since 2026-12-11 the states are P head-on pairs, S phase separated (two densities, dip <= 0.5 in the last sixth
+  of the run) and F fluid (`squares_map.classify_phase`), with clustering as colour only (z). This needs runs of one
+  length long enough for the dip to settle (>= 3000 s at circular speed): the circular map is to be redone as the
+  C series at the L1 protocol; the linear-pol diagram is `lin_state_diagram.py`.** Before:
 * Three states only (since 2026-12-07: head-on pairs, dense phase, fluid; before: head-on pairs, clustered,
   even). The definitions are in `COLLECTIVE_FINDINGS.md`. S(k->0) and rho_disp >= 1 are not used any more.
   The colour of the diagram is E_contact on a log scale of 0.4-6 (`squares_phase_diagram.E_NORM`), shared by the

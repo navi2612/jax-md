@@ -83,6 +83,22 @@ def classify_dense(r, th=TH_DENSE):
     return "D" if r["E_contact"] >= th["E_contact"] else "F"
 
 
+# Since 2026-12-11 (after L1, where E_contact failed): three states with physical definitions and no unit of
+# force, the same for circular and linear pol. P head-on pairs as above; S phase separated where the local area
+# fraction (disks of radius 3 sides) has two peaks with a dip <= 0.5 in the last sixth of the run
+# (``dip_last``, from validity_checks/dens.one); F fluid otherwise. How clustered a fluid is has no line.
+# The dip only settles once domains stop coarsening: 1500 s runs are too short (only phi 0.6, R_T 80 um gets
+# below 0.5), at 3000 s separated runs end at <= 0.44 and the others at >= 0.79 (COLLECTIVE_FINDINGS.md).
+TH_PHASE = {"stopped": 0.25, "head_on": 0.3, "dip": 0.5}
+STATES_PHASE = {"F": "Fluid", "P": "Head-on pairs", "S": "Phase separated"}
+
+
+def classify_phase(r, th=TH_PHASE):
+    if r["stopped"] >= th["stopped"] and r["head_on"] >= th["head_on"]:
+        return "P"
+    return "S" if r["dip_last"] <= th["dip"] else "F"
+
+
 def structure_of(run_dir):
     """The STRUCT_COLS of a run's structure.json (``python analysis.py --structure <batch>``)."""
     s = json.loads((Path(run_dir) / "structure.json").read_text())

@@ -1,6 +1,7 @@
 # Observed collective effects
 
-**Status 2026-12-10: the section "Current state (2026-12-07)" comes first and holds; b12 (full phase separation at
+**Status 2026-12-11: L1 (linear pol, four fitted designs) has a section after b14; it finds that the E_contact cut of
+the circular map does not carry over to linear pol. A new state rule (pairs, two densities, fluid) and the first linear-pol diagram follow in "New state rule"; the circular map needs the C series for it. Status 2026-12-10: the section "Current state (2026-12-07)" comes first and holds; b12 (full phase separation at
 phi 0.5, R_T 40 um in the 16x box) and b13 (where phase separation ends inside D: R_T 20-25 um at phi 0.5, 15-20 um
 at phi 0.6; finite domains below) are added to it. b14 (linear pol, metasurface with 13 and 14 of 16 rows) has a
 section of its own after b13.** It replaces the state
@@ -329,6 +330,137 @@ b12; dip at 3 l / 5 l. Slab values over the last 1000 s (dip: 2500-2999 s).
   Neither "the circular map carries over" nor "neither separates" fits cleanly: the onset of the dense phase
   carries over by loop radius (or comes earlier), the stability of phase separation does not.
 * Limits: one seed, 4x box, 3000 s; the coefficients of 13 and 14 rows are an interpolation, not a field simulation.
+* **Correction (2026-12-11, after L1):** part of the "40-65 % more" comes from the unit of E_contact, not from the
+  structure. See "L1" below: at phi 0.1, where there are only free collisions, d6 already gives 0.75 against 0.45 for
+  circular pol at 15 um.
+
+### L1: linear-pol state diagram, stage 1, the four fitted designs (2026-12-11)
+
+48 runs (`GRIDS["L1"]`), all complete: d5, d2, d6, d1 (4, 8, 12, 16 rows; loop radius 4.7, 7.4, 14.2 um, locked) x
+phi 0.1-0.6 x seeds 0, 1, 4x box, random start, the same path length (T 7400, 3200, 2100, 900 s). Readings written in
+`COLLECTIVE_PLAN.md` before the runs. Script `validity_checks/L1.py`, table `results/validity_check/L1_table.csv`,
+figures `L1_overview.png` (E_contact, largest cluster and stopped fraction against phi, with the large-box circular map at
+5, 7.5 and 15 um) and `L1_frames.png` (last frame of seed 0, coloured by heading). The two seeds agree closely at
+every point except d1 at phi 0.3 and 0.6.
+
+State by the rule of the circular map (seed 0 / seed 1), with E_contact, E_self and the largest cluster (mean of seeds):
+
+| phi | d5 (4 rows) | d2 (8 rows) | d6 (12 rows) | d1 (16 rows) |
+|---|---|---|---|---|
+| 0.6 | D/D 1.89, 1.36, 0.17 | D/D 1.40, 0.91, 0.70 | D/D 2.23, 1.46, 0.82 | F/D 1.40, 2.65, 0.91 |
+| 0.5 | D/D 1.69, 1.25, 0.02 | F/F 1.12, 0.72, 0.11 | D/D 1.32, 0.87, 0.47 | F/F 0.99, 1.86, 0.77 |
+| 0.4 | D/D 1.60, 1.20, 0.01 | F/F 0.96, 0.62, 0.03 | F/F 1.04, 0.68, 0.20 | F/F 0.88, 1.64, 0.63 |
+| 0.3 | D/D 1.53, 1.19, 0.00 | P/P 0.92, 0.59, 0.01 | F/F 0.82, 0.53, 0.07 | F/F 0.50, 0.92, 0.31 |
+| 0.2 | D/D 1.47, 1.17, 0.00 | P/P 0.82, 0.60, 0.01 | F/F 0.71, 0.47, 0.04 | F/F 0.28, 0.50, 0.13 |
+| 0.1 | D/D 1.39, 1.10, 0.00 | P/P 0.79, 0.61, 0.01 | P/P 0.75, 0.50, 0.02 | F/F 0.20, 0.33, 0.04 |
+
+E_self = E_contact in units of the mean squared push at the headings the particles actually have,
+<|F(theta)|^2> / 2k, instead of F_N^2 / 2k. Under circular pol the two are the same.
+
+* **The energy cut 1.3 does not carry over to linear pol: it is wrong in both directions.** d5 is a uniform fluid at
+  every phi (snapshots; largest cluster <= 0.17, one density peak), yet E_contact is 1.31-1.89, so every point is
+  "D". d1 separates into compact dense domains and an empty gas from phi 0.4 (snapshots; largest cluster 0.63-0.92;
+  two-peak test at 3 l: peaks at 0-0.11 and 0.88-0.96, dip 0.30-0.72), yet E_contact stays at 0.74-1.11, so it is "F" (except seed 1
+  at phi 0.6). 1.3 does not lie in a gap of these data. Cause: the unit E0 = F_N^2 / 2k. For the loops F_N is the
+  loop-averaged force; for d1 it is A, the force along the polarization, but inside clusters d1 loses its alignment
+  (S = |<e^{2 i theta}>| 0.25 at phi 0.1, 0.03 at phi 0.6) and pushes with only 0.73 A (rms). E_self fixes d1
+  (1.64-2.65 at phi 0.4-0.6, 0.33-0.92 below) but not d5: d5's free-collision baseline is 1.10 already at phi 0.1,
+  against 0.45-0.6 under circular pol. A guess not tested: d5 has the largest torque per force (|tau| / F up to about
+  7 um against 3.4 um for circular 5 um), so its contacts are loaded by torque, not by the push.
+  Following the plan ("if 1.3 is not in a gap, the D border goes where E_contact jumps against rows or phi"), the
+  readings below use the trend within each design together with the largest cluster, the two-peak test and the
+  snapshots.
+* **Head-on pairs carry over at 7.4 um, not at 4.7 um.** d2: P at phi 0.1-0.3 with both seeds, stopped 0.51-0.65
+  at phi 0.1-0.2 (circular 7.5 um: 0.45-0.63), head-on 0.76-0.81; phi 0.3 is near the thresholds (0.32-0.33 / 0.35-0.36),
+  as in the circular map. d6 at phi 0.1 is P (stopped 0.30-0.33, head-on 0.41-0.43), as circular 15 um at phi 0.1
+  (0.28 / 0.33). d5 is F: stopped 0.01-0.19 against 0.05-0.30 for circular 5 um, where P is only a thin strip at phi
+  0.25-0.29. Plan reading: pairs do not need a constant turning rate. At the small-radius edge linear pol stops fewer
+  particles.
+* **The stalled pairs sit at one angle set by the design: a pair property, not a collective effect.** d2 at phi
+  0.1-0.2 has global nematic order S 0.40-0.46 with the director at -54 to -60 deg from the polarization (both seeds),
+  against 0.30 along y (-88.5 deg) for the free loop. Split by particle (path speed over 20 s below 0.25 v0, second
+  half): the stopped particles give S 0.66-0.68 at -50 to -52 deg; the moving ones give 0.18-0.23 at -83 to -86 deg,
+  i.e. about the free loop. 92-98 % of the stopped particles sit in clusters of exactly two. So each isolated pair
+  stalls at about the same heading, fixed by the orientation-dependent force and torque; pairs are not in contact with
+  each other, and there are no aligned domains. d6 at phi 0.1 is the same (stopped 0.63-0.64 at -32 deg, 60 % in
+  pairs). The global S only counts how many particles are in pairs. Could be checked with a two-particle run; possibly
+  visible in an experiment as pairs at a fixed angle to the polarization. Not a state of its own.
+* **Clustering follows the loop radius.** The largest cluster of d5, d2, d6 lies on the circular large-box map at 5,
+  7.5 and 15 um (`L1_overview.png`, middle panel), d6 slightly above at phi 0.4-0.5 (0.20 / 0.47 against 0.11 /
+  0.37; the circular runs had half the path length). The E_contact excess of the linear loops (b14) is mostly
+  the unit: d6 against circular 15 um is 1.65x at phi 0.1, 1.40x at phi 0.5, 1.25x at phi 0.6, i.e. it shrinks as the
+  density rises.
+* **d6 reaches the dense phase at phi 0.6** under every normalization (E_contact 2.17 / 2.29, E_self 1.46, largest
+  cluster 0.82, compact domains), with both seeds. No two densities (dip 0.98-1.00 at 3 l): dense, not separated, as
+  circular 15-20 um at phi 0.6 (b13: finite domains). phi 0.5 lies on the cut again (1.31 / 1.34; b14: 1.32), now
+  with two seeds, but E_self is 0.87 and the largest cluster 0.47: borderline. No break-up and re-forming as in b14
+  (largest cluster changes by -19 % to +7 % from the third to the fourth quarter).
+* **d2 at phi 0.6**: largest cluster 0.70 (a network of contacts, not a compact domain), E_contact 1.38-1.41, E_self
+  0.91. The circular 7.5 um run at phi 0.6 has the same largest cluster (0.68) and E_contact 0.91, which made it "F".
+  Undecided; it hinges on the rule.
+* **d1 (locked, Lambda 0.06): dense domains and an empty gas, without head-on arrest and without lanes.** From phi 0.4:
+  stopped 0.61-0.87 but head-on only 0.05-0.07, so not head-on arrest. Largest cluster 0.63 / 0.64 at phi 0.4, as
+  the parked b2 runs at weak locking (Lambda 0.02: 0.59). Lane order above `lane_rand` by only 0.04-0.09 (0.19-0.25
+  against 0.11-0.18), so no lanes. Local polar order above the shuffled baseline by 0.10-0.17: the domains hold
+  patches heading the same way. **Not converged:** E_pot rises by 35-89 % from the third to the fourth quarter at
+  phi 0.4 and 21-37 % at phi 0.5 (the plan's mark is 20 %), and the seeds differ at phi 0.3 (largest cluster 0.45 /
+  0.17) and phi 0.6 (E_contact 1.11 / 1.68). Equal path length gives d1 only 900 s, while the domains are still
+  coarsening.
+* Polar order: none anywhere (P <= 0.05). Domain anisotropy of S(k) within the frame scatter, except d5 (-0.05 to
+  -0.09 against a scatter of 0.03-0.07; marginal).
+* **Together:** with the loops (4-12 rows) the circular map carries over by loop radius for pairs and clusters,
+  where the stalled pairs sit at a fixed angle (a pair property). The fully filled metasurface (16 rows) is the one with phase
+  separation, and the plan expected lanes there. The state rule needs a decision before the figure: E_self, the
+  trend within each design, or a measure that does not depend on the unit of force.
+* Limits: 4x box only; d1 too short; the circular references are 1500 s runs (half the path).
+
+### New state rule: pairs, two densities, fluid; first linear-pol diagram (2026-12-11)
+
+Because E_contact needs a unit of force and fails on L1, the states are now defined physically, the same for every
+polarization (`squares_map.classify_phase`): **P** head-on pairs (stopped >= 0.25 and head-on >= 0.3), **S** phase
+separated (two peaks of the local area fraction in disks of 3 sides, dip <= 0.5 in the last sixth of the run),
+**F** fluid otherwise. How clustered a fluid is (even, network, large finite domains) is shown as colour only (z,
+touching neighbours per particle; no unit of force), without a line. The dense/fluid line of E_contact was a cut in
+a smooth rise, i.e. a convention, not a state border.
+
+**The dip needs long runs.** Followed over time (sixths of the run), the dip of separating runs starts at 1 and
+falls for 1000-2000 s before it settles:
+
+| circular, 4x, 3000 s | dip, last sixth |
+|---|---|
+| phi 0.5, R_T 30 / 40 (s0) / 40 (s1) / 80 um | 0.24 / 0.17 / 0.44 (falling) / 0.39 |
+| phi 0.6, R_T 40 / 80 um | 0.29 (falling) / 0.36 |
+| phi 0.5, R_T 25 um (s0 / s1) | 0.44 / 0.95 |
+| phi 0.5, R_T 20 um (s0 / s1) | 0.90 / 0.82 |
+| phi 0.4, R_T 40 / 80 um | 0.79 / 0.94 |
+
+At 3000 s separated runs end at <= 0.44 and the others at >= 0.79: a real gap. On the 1500 s circular map (dip over
+750-1500 s) only phi 0.6, R_T 80 um is below 0.5 (0.45); phi 0.5 at 40 and 80 um are at 0.78 and 0.65 and still
+falling. **So the circular map cannot be classified by this rule; it needs the C series at the L1 protocol** (one
+run length everywhere, 2 seeds, 4x box). The circular figures keep the E_contact rule until then.
+
+**L1 by the new rule** (`lin_state_diagram.py` -> `figures/state_diagrams/lin_state_diagram.png`, table
+`lin_state_table.csv`; seed 0 / seed 1):
+
+| phi | d5, 4 rows | d2, 8 rows | d6, 12 rows | d1, 16 rows |
+|---|---|---|---|---|
+| 0.6 | F/F | F/F | F/F | S/S |
+| 0.5 | F/F | F/F | F/F | S/S |
+| 0.4 | F/F | F/F | F/F | S/F |
+| 0.3 | F/F | P/P | F/F | F/F |
+| 0.2 | F/F | P/P | F/F | F/F |
+| 0.1 | F/F | P/P | P/P | F/F |
+
+* The number of filled rows alone takes the system from an even fluid (4 rows: largest cluster <= 0.17) through
+  head-on pairs (8 rows, phi <= 0.3) and large finite domains (12 rows: largest cluster 0.82 at phi 0.6 but one
+  density, dip 0.96-1.00) to phase separation (16 rows, from phi 0.4-0.5). The largest cluster grows with the rows
+  at every phi.
+* d1 separates at lower phi than any circular point at 3000 s (phi 0.4, R_T 80 um: 0.94). d1 is nearly a straight
+  swimmer locked to +-x, so the circular reference needs a straight column before this can be called a linear-pol
+  effect.
+* Still coarsening (dip falls by > 0.1 from the fifth to the last sixth): d1 phi 0.4 (both seeds; seed 1 0.81 ->
+  0.60, hence S/F), phi 0.5 seed 1, phi 0.6 seed 0. The border of d1 at phi 0.4 is not settled at 900 s.
+* The cut 0.5 on the dip is our choice; on L1 all non-d1 runs end at 0.95-1.00, so it decides only within d1.
 
 ### Limits of the new rule
 
