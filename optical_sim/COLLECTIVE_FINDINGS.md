@@ -60,8 +60,11 @@ one domain filling the box it grows in proportion to the box.
 * **Why 1.3.** No map point has a value between 1.20 and 1.40. The jump coincides with a jump in L_c: phi 0.5,
   9.7 to 14.6 l from R_T 15 to 20 um; phi 0.6, 9.5 to 14.4 l from 10 to 12.5 um. 1.3 is a choice inside this gap; a
   point is borderline when moving a threshold by 15 % changes its state.
-* **No line between even and clustered.** How clustered the fluid is shows as the colour of the diagram (L_c),
-  without a threshold.
+* **No line between even and clustered.** How clustered the fluid is showed as the colour of the diagram (L_c),
+  without a threshold. **Since 2026-12-11 the colour is E_contact itself** (log scale 0.4-6, the same scale as the
+  linear-pol diagram): the D line is then the 1.3 contour of the colour, and in the fluid E_contact rises from the
+  0.5 of free collisions to about 0.9 towards the line. States, lines and points are unchanged. L_c stays a measure
+  (box-size scaling, the b11-b13 tests) but is no longer shown.
 
 ### The diagram (2026-12-07)
 

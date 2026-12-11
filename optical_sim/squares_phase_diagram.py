@@ -10,7 +10,9 @@ b5-b7 and b9, random start, 1500 s, seed 0), 77 points: the 56 grid points plus 
 
 States since 2026-12-07 (``squares_map.classify_dense``): P head-on pairs (stopped >= 0.25 and head-on
 >= 0.3), D dense phase (contact energy per loaded contact >= 1.3 F^2 / 2k), F fluid otherwise. The
-colour is the characteristic length L_c, which shows how clustered the fluid is without a threshold.
+colour is the contact energy per loaded contact E_contact itself (log scale, E_NORM 0.4-6, shared with the
+linear-pol diagram), so the D line is the 1.3 contour of the colour; free collisions give about 0.5. Until
+2026-12-11 the colour was the characteristic length L_c (git history).
 The lines are where the thresholds are crossed, with the measured quantities interpolated linearly in
 (log R_T, phi) on a triangulation of the points. A small square next to a point marks a 3000 s run
 (b10, b11) whose state differs from the 1500 s run. Inside "D", diamonds mark the dense points tested for
@@ -41,14 +43,17 @@ from runs import RESULTS_DIR, load_run
 from squares_map import OUT, PHIS, RTS, STATES_DENSE, TH_DENSE, large_table, long_table
 from state_diagrams import GRID, INK, MUTED
 
-# state: marker, size, fill, edge (shape and fill carry the state; the background colour is L_c)
+# state: marker, size, fill, edge (shape and fill carry the state; the background colour is E_contact)
 MK = {"F": ("o", 9.5, "#ffffff", INK), "P": ("^", 11.0, "#b52a2a", "#ffffff"),
       "D": ("s", 9.0, INK, "#ffffff")}
 LINE = {"P": "#b52a2a", "D": INK}
-# blue sequential ramp of the project palette, lightest = no structure
-LC_CMAP = LinearSegmentedColormap.from_list(
-    "lc", ["#f3f8fe", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac"])
-LC_NORM = LogNorm(3.0, 30.0)
+# blue sequential ramp of the project palette, lightest = free collisions only
+E_CMAP = LinearSegmentedColormap.from_list(
+    "econtact", ["#f3f8fe", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac"])
+# E_contact in F^2/2k on a log scale. 0.4-6 covers this map (0.42-3.76) and the 4x linear-pol runs at 3000 s
+# (b14: up to 5.1), so the circular and the linear-pol diagram share one scale.
+E_NORM = LogNorm(0.4, 6.0)
+E_TICKS = [0.5, 0.7, 1, 1.3, 2, 3, 5]
 # Dense points tested for phase separation in the 16x box with longer runs (COLLECTIVE_FINDINGS.md, "b11"-"b13").
 # Not measured from the map runs, so written here by hand:
 #   "S" phase separated: a 16x slab stays one box-filling domain for 3000 s (cl = dense share, dip <= 0.5, exchange
@@ -86,9 +91,10 @@ def heading_colour(th):
 
 
 def regions(ax, t):
-    """L_c as colour, and the lines. The measured values are interpolated linearly on a Delaunay
+    """E_contact as colour, and the lines. The measured values are interpolated linearly on a Delaunay
     triangulation of the points in (log R_T, phi), both scaled to [0, 1], so points off the regular grid
-    count as well (L_c in log). The corners of the grid must be among the points. -> the colour mesh."""
+    count as well (E_contact in log for the colour). The corners of the grid must be among the points.
+    -> the colour mesh."""
     x0, x1, y0, y1 = np.log10(RTS[0]), np.log10(RTS[-1]), PHIS[0], PHIS[-1]
     tri = Delaunay(np.c_[(np.log10(t.R_T.values) - x0) / (x1 - x0), (t.phi.values - y0) / (y1 - y0)])
     X, Y = np.meshgrid(np.linspace(x0, x1, 600), np.linspace(y0, y1, 400))
@@ -96,7 +102,7 @@ def regions(ax, t):
     f = lambda v: LinearNDInterpolator(tri, np.asarray(v, float))(q).reshape(X.shape)
     pair = np.minimum(f(t.stopped) / TH_DENSE["stopped"], f(t.head_on) / TH_DENSE["head_on"])
     dense = f(t.E_contact) / TH_DENSE["E_contact"]
-    mesh = ax.pcolormesh(10 ** X, Y, 10 ** f(np.log10(t.L_c)), cmap=LC_CMAP, norm=LC_NORM,
+    mesh = ax.pcolormesh(10 ** X, Y, 10 ** f(np.log10(t.E_contact)), cmap=E_CMAP, norm=E_NORM,
                          shading="nearest", rasterized=True, zorder=0)
     ax.contour(10 ** X, Y, pair, levels=[1], colors=LINE["P"], linewidths=2.0, zorder=1)
     ax.contour(10 ** X, Y, np.where(pair >= 1, np.nan, dense), levels=[1], colors=LINE["D"],
@@ -129,8 +135,8 @@ def diagram(ax, t, long):
     lab = dict(fontsize=11, fontweight="bold", color=INK, zorder=5, ha="center", va="center")
     ax.text(6.7, 0.47, "Fluid", **lab)
     ax.text(9.0, 0.125, "Head-on\npairs", **{**lab, "color": LINE["P"]}, linespacing=1.0)
-    ax.text(45, 0.555, "Phase separated", **{**lab, "color": "#ffffff"})
-    ax.text(15.3, 0.572, "Finite\ndomains", **{**lab, "fontsize": 8.5, "color": "#ffffff"}, linespacing=1.0)
+    ax.text(45, 0.555, "Phase separated", **lab)
+    ax.text(15.3, 0.572, "Finite\ndomains", **{**lab, "fontsize": 8.5}, linespacing=1.0)
     ax.set_xscale("log")
     ax.set_xlim(RTS[0] / 1.07, RTS[-1] * 1.07)
     ax.set_ylim(0.075, 0.625)
@@ -196,10 +202,8 @@ def rules(ax):
     defs = [("stopped", "fraction of particles whose path speed\nover 20 s is below 0.25 $v_0$"),
             ("head-on", "fraction of touching pairs that face\neach other (both within about 37°)"),
             ("$E_{contact}$", "contact energy per loaded contact, in\n$F^2/2k$ (one contact holding one\n"
-                              "particle's push). Free collisions: ~0.5"),
-            ("$L_c$", "characteristic length 2π∫S dk / ∫kS dk,\nin sides (colour). About 4 without\n"
-                      "structure, larger for clusters")]
-    ys = [0.905, 0.835, 0.765, 0.67]
+                              "particle's push). Free collisions: ~0.5.\nShown as the colour; the bar marks 1.3")]
+    ys = [0.905, 0.835, 0.765]
     for (k, v), y in zip(defs, ys):
         ax.text(0, y, k, fontsize=9.5, fontweight="bold", color=INK, va="top")
         ax.text(0.27, y, v, fontsize=9, color=MUTED, va="top", linespacing=1.25)
@@ -241,10 +245,11 @@ def figure(t, long):
     axd = box_(0.8, 0.2 * H, 6.6, 0.64 * H)
     mesh = diagram(axd, t, long)
     cax = box_(7.55, 0.2 * H, 0.16, 0.64 * H)
-    cb = fig.colorbar(mesh, cax=cax, ticks=[3, 4, 5, 7, 10, 15, 20, 30])
-    cb.ax.set_yticklabels(["3", "4", "5", "7", "10", "15", "20", "30"])
+    cb = fig.colorbar(mesh, cax=cax, ticks=E_TICKS)
+    cb.ax.set_yticklabels([f"{v:g}" for v in E_TICKS])
     cb.ax.minorticks_off()
-    cb.set_label("Characteristic length $L_c$ (particle sides)", fontsize=10, color=INK)
+    cb.ax.axhline(TH_DENSE["E_contact"], color=INK, lw=1.6)                  # the cut of the dense phase
+    cb.set_label("Energy per loaded contact $E_{contact}$ ($F^2/2k$)", fontsize=10, color=INK)
     cb.ax.tick_params(labelsize=9, colors=MUTED, length=2)
     cb.outline.set_visible(False)
     rules(box_(8.6, 0.2 * H, 3.3, 0.64 * H))

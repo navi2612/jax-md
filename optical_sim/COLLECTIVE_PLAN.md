@@ -445,7 +445,9 @@ lane order, anisotropy, quarter drift), with the large-box circular map at the s
   `states_explained.py` shows how the states are measured.
 * Three states only (since 2026-12-07: head-on pairs, dense phase, fluid; before: head-on pairs, clustered,
   even). The definitions are in `COLLECTIVE_FINDINGS.md`. S(k->0) and rho_disp >= 1 are not used any more.
-  The colour of the diagram is the characteristic length L_c; how clustered the fluid is has no line.
+  The colour of the diagram is E_contact on a log scale of 0.4-6 (`squares_phase_diagram.E_NORM`), shared by the
+  circular and the linear-pol diagram, so the D line is the 1.3 contour of the colour (L_c until 2026-12-11).
+  How clustered the fluid is has no line.
 * The `design_ga` values are excluded. The turning radius may be varied, the alignment strength is not a
   real knob. The origin of every force is recorded in `metadata.json`.
 * `results/` is not in git. Copy the figures and tables to `figures/state_diagrams/` after each new version
