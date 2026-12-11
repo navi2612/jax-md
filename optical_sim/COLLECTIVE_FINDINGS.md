@@ -1,5 +1,13 @@
 # Observed collective effects
 
+**Status 2026-12-11, later: roadmap adopted, see `COLLECTIVE_PLAN.md` section 0.** One protocol (that of L1) and one
+regular grid for both polarizations; borders from trends along cuts and a table of snapshots, as in the two papers
+of the group read on that day, instead of cuts fitted to each batch. The circular map is redone as C1 (108 runs,
+set up, not launched). Until C1 and L2 exist, the diagrams described below (`squares_phase_diagram*.png`: 1500 s,
+one seed, E_contact rule; `lin_state_diagram.png`: four columns) are working versions, not figures of the article.
+The results of b8-b14 and L1 stand. Two corrections from that reading are marked in "State criteria and their
+backing in the literature".
+
 **Status 2026-12-11: L1 (linear pol, four fitted designs) has a section after b14; it finds that the E_contact cut of
 the circular map does not carry over to linear pol. A new state rule (pairs, two densities, fluid) and the first linear-pol diagram follow in "New state rule"; the circular map needs the C series for it. Status 2026-12-10: the section "Current state (2026-12-07)" comes first and holds; b12 (full phase separation at
 phi 0.5, R_T 40 um in the 16x box) and b13 (where phase separation ends inside D: R_T 20-25 um at phi 0.5, 15-20 um
@@ -491,9 +499,19 @@ work (p. 7).
 | Jeggle, Stenhammar, Wittkowski, JCP 152, 194903 (2020): 2D ABPs | L_c | comparison with an earlier boundary and a critical-point estimate (p. 4) | none |
 | Bickmann, Bröker, Jeggle, Wittkowski, JCP 156, 194904 (2022): circle swimmers | E_pot / N on a contact graph | analytical spinodal; Liao & Klapp's boundary (largest cluster about 0.3) (p. 4-6) | none |
 | Bickmann, Bröker, Wittkowski, PRE 108, 044601 (2023): ABPs in traps | E_int / N in the trap | "sudden and sharp" rise, against the spinodal (p. 5-6) | none |
-| Bröker, Bickmann, te Vrugt, Cates, Wittkowski, PRL 131, 168203 (2023): orientation-dependent propulsion | E_int / N | analytical spinodal (p. 3) | none |
+| Bröker, Bickmann, te Vrugt, Cates, Wittkowski, PRL 131, 168203 (2023): orientation-dependent propulsion | standard deviation of E_int / eps (corrected 2026-12-11; "E_int / N" before) | green line as a guide to the eye, against the analytical spinodal (p. 3) | none |
 | Bröker, te Vrugt, Jeggle, Stenhammar, Wittkowski, Soft Matter 20, 224 (2024): 3D ABPs | L_c | high L_c, "confirmed by visual inspection" (p. 3-4) | none |
 | Bröker, te Vrugt, Wittkowski, Commun. Phys. 7, 238 (2024): ellipsoids | E_int / N, local polar and nematic order | changes of trend, minima, visual inspection (p. 4) | none |
+
+**Corrections from the reading of 2026-12-11** (PRL and Commun. Phys. paper read in full, text and figures; the
+other four PDFs were not in `articles/` on that PC):
+* The PRL uses the **standard deviation** of the reduced interaction energy, sigma(E_int / eps), not the energy
+  per particle, and cites Bickmann 2022 for it. So the entry "E_pot / N" for Bickmann 2022 above, and "per-particle
+  interaction energy is the criterion of ... Bröker 2023" below, need a check against that PDF.
+* The Commun. Phys. paper fixes one protocol for the whole grid (random start, box of side 128 sigma_0,
+  500 tau_LJ, the first 200 discarded, averages over the last 300) and shows each order parameter as its own map,
+  the cuts that place the borders, and a snapshot table of the whole grid. This is the procedure adopted in
+  `COLLECTIVE_PLAN.md` section 0.
 
 **Our criteria against this.**
 

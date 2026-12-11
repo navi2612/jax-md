@@ -1,10 +1,174 @@
 # Collective effects of metasurface particles: plan
 
-**Status 2026-12-04: section 0 is the current plan.** Sections 1-10 are kept as history and
-background. Where they differ from section 0, section 0 holds. Results are in
-`COLLECTIVE_FINDINGS.md`.
+**Status 2026-12-11: section 0 is the current plan (roadmap adopted by Ivan on 2026-12-11).** Section 0b is the plan
+of 2026-12-02 to 2026-12-11 with the set-ups and readings of b8-b14 and L1; it is kept as the record of those
+batches. Sections 1-10 are history and background. Where they differ from section 0, section 0 holds. Results are
+in `COLLECTIVE_FINDINGS.md`.
 
-## 0. Current plan (2026-12-02, updated 2026-12-04)
+## 0. Current plan (2026-12-11): one grid, one protocol, the method of the group's papers
+
+Goal: a published article with one clean state diagram of squares, circular and linear polarization side by side.
+
+**Why a new section.** After b1-b14 and L1 there are many tests but no dataset from which a diagram can be drawn:
+the circular map is 77 points at 1500 s with one seed, mixed boxes and an irregular grid (too short in the dense
+region: two points change state between 1500 and 3000 s, and the two-density dip has not settled); the state rule
+changed four times, each time fitted to the newest batch; the circular and the linear-pol diagram use different
+rules and colours. The physics results of b8-b14 stand (section 0b, `COLLECTIVE_FINDINGS.md`). What was missing is
+the procedure. It is now taken from the two papers Ivan put into `articles/` on 2026-12-11.
+
+### The method of the papers
+
+Read in full on 2026-12-11 (text and figures): Bröker, te Vrugt, Wittkowski, Commun. Phys. 7, 238 (2024), active
+ellipsoids (`s42005-024-01674-x-1.pdf`; `2307.15535v1.pdf` is its preprint), and Bröker, Bickmann, te Vrugt, Cates,
+Wittkowski, PRL 131, 168203 (2023), orientation-dependent propulsion (`PhysRevLett.131.168203.pdf`). The PRL
+supplement (simulation details) is not in the folder.
+
+| Step | Papers | Ours until now |
+|---|---|---|
+| Control parameters | Two dimensionless ones (Pe, Phi_0); a third one as separate diagrams side by side (PRL: three modulation amplitudes, same axes) | R_T against phi; rows against phi with another rule and colour |
+| Grid | Regular; Commun. Phys. about 25 x 16 points (Pe 2-50 in steps of 2, Phi_0 0.1-0.85 in steps of 0.05, read off the cuts of its Fig. 2) | Irregular, points added next to the lines one at a time |
+| Protocol | The same at every point: random start, one periodic box (side 128 sigma_0), 500 tau_LJ, the first 200 discarded, order parameters every tau_LJ over the last 300 and averaged | Boxes 1x / 4x / 16x, 1500-9000 s, random and slab starts |
+| Order parameters | Continuous, each as its own colour map: E_int / (eps N), local polarization, nematic order (Commun. Phys.); the standard deviation of E_int / eps (PRL) | One colour (L_c, then E_contact, then z) |
+| Borders | Where an order parameter changes its trend along a cut (start of a rise, a minimum, a sharp rise), together with a table of snapshots of the whole grid; called "not sharp" (Commun. Phys.) and "guide to the eye" (PRL). No numerical threshold | Cuts 1.3, 0.25, 0.3, 0.5 |
+| Shown | Snapshot table of the grid with the border; maps with the border; one snapshot per state; the cuts that place the border | One diagram with symbols and snapshots |
+| Not done there | Slab starts, box scaling, two-density test, coarsening | b8-b13: goes beyond the papers |
+
+Two numbers for scale. Their particles travel about 12 500 sigma_0 per run (speed about 25 sigma_0 / tau_LJ), ours
+7245 um = 725 sides. Their box (128 sigma_0, N about 1650-13 000) is the size of our 16x box (142 sides); our 4x
+box has 71 sides. So the L1 protocol is at the short and small end and must not be cut further. The PRL's drive
+with n = 2 (period pi in the orientation) is the analogue of our linear polarization; there only the speed depends
+on the orientation and the rotation is diffusive, here the torque depends on it too and there is no noise, so its
+results (earlier onset, elongated domains, currents through the interface) are things to test, not to assume.
+
+### What changes against section 0b (said openly, 2026-12-11)
+
+* **Order.** The C series (circular map at the L1 protocol) was already named as needed on 2026-12-11. It is now
+  the next step and comes before the follow-ups of b13 and b14 that 0b lists as "Next".
+* **Borders instead of cuts.** The states keep their names (P head-on pairs, S phase separated, F fluid). A border
+  is drawn where the measure of that state changes sharply along a cut of the uniform data, checked against the
+  snapshot table. The numbers 0.25 / 0.3 (pairs) and 0.5 (dip) are quoted only if the data jump there; where a
+  measure rises smoothly the border is called a crossover. No new cut is introduced.
+* **One figure, two panels.** Circular and linear polarization with the same axes, protocol, measures and colour
+  (as the PRL's Fig. 2 a-c), instead of linear pol as the main figure with the circular map as a reference
+  (decision of 2026-12-10).
+* **The 1500 s map** (77 points, `squares_phase_diagram*.png`) becomes a consistency check, not a figure of the
+  article. b10-b13 become the second results part (what the dense state is).
+
+### The frozen protocol
+
+| | |
+|---|---|
+| Box | Periodic, 4x the light-field area (side 709 um = 71 sides; N = 503-3016 at phi 0.1-0.6) |
+| Start | Random positions and headings |
+| Length | The same path for every run: 7245 um = 725 sides (3000 s at the circular speed 2.415 um/s; T = path / mean speed for a design, rounded to 100 s) |
+| Seeds | 0 and 1 at every point |
+| Grid | phi 0.1, 0.2, 0.3, 0.4, 0.5, 0.6 against the radius columns of each panel |
+| Contacts, time step | Standard stiffness, dt 0.4 ms |
+| Averages | Second half of the run; the dip over the last sixth |
+| Drift flag | Dip falls by more than 0.1 from the fifth to the last sixth, or E_pot rises by more than 20 % from the third to the fourth quarter |
+
+This is the L1 protocol; nothing in it is new. **Until C1 and L2 exist: no further single batches, no new
+measures, no new cuts.**
+
+### Order of the work
+
+1. **Freeze** (this section). Done 2026-12-11.
+2. **C1: the circular map on the regular grid.** Set up 2026-12-11 as `GRIDS["C1"]`, see "C1" below. Ivan
+   launches it on the remote PC.
+3. **L2: the linear-pol columns that are missing** (rows 6, 10, 11, 13, 14, 15; 72 runs, stage 1 of the L series in
+   0b). Needs the MEEP fits of these rows (stage 0 in 0b, by Ivan). Status of the fits: open question.
+4. **One extension rule.** A run with the drift flag gets one continuation to twice the path (`start="continue"`).
+   The state is read from the continuation; the cell stays marked if it still drifts. No other extra runs.
+5. **Figures in the format of the papers**, from measures that exist (`validity_checks/L1.py`,
+   `lin_state_diagram.py`): see "Figures" below. The script can be written and tested on the b11 runs while C1
+   runs.
+6. **What the dense state is** (second results part): b10-b13 as they are. Further runs only where a border of
+   the new maps depends on them: phi 0.5 at 20 um (16x slab continued to 6000 s and a 16x random start of 6000 s),
+   phi 0.6 at 12.5 um (slab continued), a 16x slab and a 16x random start at the phase-separated linear-pol points,
+   and one 16x random start per state as the size check. Decided after step 5, not before.
+7. **Afterwards, unchanged:** experiment track (light spot, wall; d1 and d2). Disks and triangles stay on hold.
+
+### C1: the circular map at the frozen protocol (set up 2026-12-11 in `GRIDS["C1"]`, not launched)
+
+108 runs: R_T 5, 7.5, 10, 15, 20, 30, 40, 80 um and straight (R_T / side 0.5, 0.75, 1, 1.5, 2, 3, 4, 8, infinite)
+x phi 0.1-0.6 x seeds 0 and 1, 4x box, random start, 3000 s. The columns at 5, 7.5, 15, 20, 30 um and straight sit
+next to the linear-pol columns of 4, 8, 12, 13, 14 and 16 rows (4.7, 7.4, 14.2, 20, 30 um, locked). The straight
+column is the reference d1 needs (L1: d1 separates at lower phi than any circular point; without a straight
+column this cannot be called an effect of linear pol).
+
+Order (`circ_grid`): all of seed 0 first, then seed 1, each from high to low phi, in snake order for 6 workers.
+Every worker gets 9 runs of each seed and 3 of each phi.
+
+Cost, estimated from the rate of b10, b11, b14 (about 3.7 s of wall time per simulated second and worker, 3
+workers per GPU; not measured below N = 2011): about 3.1 h per run, 333 worker-hours, **about 55 h on both GPUs**.
+The seed 0 map is complete after about 28 h. Disk: about 12 GB of trajectories, scaled from the 270 MB of a
+7400 s L1 run.
+
+Launch on the remote PC, after the commit that holds `GRIDS["C1"]` is there (note the commit here afterwards):
+
+    setsid nohup ./run_queue.sh C1 3 0,1 > /dev/null 2>&1 &
+
+14 of the 108 runs repeat points that exist as 4x random starts of 3000 s (b10, b11, b13: phi 0.5 at 20, 30, 40,
+80 um and straight; phi 0.4 at 40, 80 um and straight; phi 0.6 at 15, 20, 40, 80 um; seed 1 at phi 0.5, 20 and
+40 um). They are run again so that the whole map comes from one commit; the old runs are the check in the table.
+
+Readings, written before the runs. Values known so far are from the 3000 s runs in `COLLECTIVE_FINDINGS.md`
+("New state rule", b13).
+
+| Measure | Result | Reading |
+|---|---|---|
+| Dip in the last sixth, all runs | Two groups with an empty band between them (so far: <= 0.44 and >= 0.79; phi 0.6 at 20 um was 0.69 and falling). Runs inside 0.45-0.75 all carry the drift flag | The border of S is a jump. It is drawn along the cell edges; 0.5 only names the gap |
+| | Runs without the drift flag lie inside 0.45-0.75 | No jump at this path length: the border of S is a crossover and is drawn and named as one |
+| Stopped fraction against R_T at phi 0.1-0.3 | Changes by 0.2 or more between neighbouring columns, both seeds (so far: 0.05 at 5 um, 0.49 at 7.5 um, phi 0.1) | The border of P sits at that cell edge |
+| | Changes by less between all neighbouring columns | Crossover on that side of P: drawn as one, with the old numbers 0.25 / 0.3 only as a label |
+| Interaction energy per particle along the same cuts | Rises sharply at the cell edge where the dip falls | The energy map and the two densities give one border, as in the papers |
+| | Rises well before the dip falls (expected at phi 0.6, R_T 10-20 um, from b13) | The cells between are dense without two densities: labelled finite domains, no line by a cut |
+| The 14 repeated points | 12 or more on the same side of the dip band as the old run | The new map and the b10-b13 tests fit together |
+| | Fewer | The scatter between runs is larger than the gap at those cells: third seed there before any border is drawn |
+| Seeds 0 and 1 at one cell | Different states | Border cell: both symbols are shown. A third seed only if the border cannot be placed otherwise |
+| Any run | Drift flag | Continuation to twice the path (step 4). Expected: phi 0.4 at 40, 80 um and straight (b11: straight separates after about 4000 s), phi 0.6 at 20 um |
+| Straight column against 80 um | Two densities from a lower phi | Circling still suppresses phase separation at R_T 80 um |
+| Straight column against d1 (L1: S at phi 0.5-0.6, S / F at 0.4) | Same phi | The early separation of d1 is that of a straight swimmer, not an effect of linear pol |
+| | d1 at lower phi | An effect of the locked, orientation-dependent drive: compare with the PRL (earlier onset for n = 2) |
+| Columns 5, 7.5, 15 um against d5, d2, d6 (L1), now at the same path | Largest cluster and stopped fraction within the seed scatter | "The loops follow the circular map by loop radius" stands at equal path (L1 compared with runs of half the path) |
+| | Outside the scatter | That difference is the effect of the orientation-dependent turning; report where |
+
+Expected from the existing runs: S at phi 0.5-0.6 for R_T >= 30 um; P at 7.5 um for phi 0.1-0.3 and at 10-15 um
+for phi 0.1; fluid elsewhere, with dense finite domains at phi 0.6, R_T 10-20 um.
+
+Limits: 4x box only (size check in step 6); two seeds; 6 x 9 cells, so a border is located to one cell; the path
+is about a tenth of the papers' in particle sizes, so every border holds for this path length and is reported so.
+
+### Figures
+
+1. **State diagram, two panels with the same axes:** (a) circular pol, R_T / side on a log axis with the straight
+   column last; (b) linear pol, loop radius / side with the rows on the top axis and the locked column last.
+   y: phi. One tile per cell coloured by one order parameter, one symbol per cell and seed for the state, borders
+   along the cell edges, one snapshot per state coloured by heading. Look of `lin_state_diagram.py`.
+2. **Order-parameter maps and cuts** (as Fig. 2 of the Commun. Phys. paper): per panel the maps of the
+   interaction energy per particle, the dip, the stopped fraction, and for linear pol the local polar order; below
+   them the cuts that place each border, with the border marked.
+3. **Snapshot table of the whole grid** with the borders (as Fig. 1 of the Commun. Phys. paper), supplement.
+4. **The dense state:** phase separated, finite domains, depends on the start (b10-b13).
+
+Colour of figure 1: decided once, after C1 and L2, between the interaction energy per particle (the papers'
+order parameter; for linear pol in units of the design's own mean squared push, the E_self of L1) and z (touching
+neighbours, no unit of force). Criterion: the map that shows the borders found from the cuts in both panels. Not
+changed afterwards.
+
+### Open questions (asked 2026-12-11)
+
+* Status of the MEEP fits of rows 6, 10, 11, 13, 14, 15. Without them the linear panel has four columns.
+* Does the supervisor accept borders by trend and visual inspection, as in these papers, or does he want a
+  numerical criterion?
+* Is a comparison with an analytical spinodal expected? By the notes in `COLLECTIVE_FINDINGS.md` ("Limits of the
+  new rule") the theory of Bickmann et al. does not cover our regime (omega / D_R 58-930).
+
+## 0b. Plan of 2026-12-02 to 2026-12-11: record of b8-b14 and L1
+
+**Replaced by section 0 on 2026-12-11.** Still valid: the two tracks, the box sizes, the set-ups, readings and
+results of every batch, the stages of the L series. Replaced where they differ: the list "Next, open from b13 and
+b14", the decision of 2026-12-10 on the main figure, and "Rules for the diagram".
 
 Goal: a published article. Its main figure is the state diagram of squares under circular
 polarization, turning radius R_T against area fraction phi.
@@ -380,7 +544,8 @@ Since the force only sets the time scale, every run has the same **path length**
    * rows 4, 6, 8, 10, 11, 12, 13, 14, 15, 16 (loop radius 4.8, 5.8, 7.3, 9.8, 11.9, 14.9, 20, 30, 67 um, locked),
      about even in loop radius up to 30 um;
    * phi 0.1, 0.2, 0.3, 0.4, 0.5, 0.6;
-   * 60 points, 120 runs. Path length 7245 um (2173 sides) = a 3000 s circular run at 2.415 um/s;
+   * 60 points, 120 runs. Path length 7245 um (725 sides; the "2173 sides" written here until 2026-12-11 were in
+     units of side / 3) = a 3000 s circular run at 2.415 um/s;
      T = path / mean speed, rounded to 100 s.
    * **L1 = the four fitted designs now** (48 runs, below); **L2 = the six MEEP rows** (72 runs) when stage 0 is done.
      Stages 4-6 get the next L numbers.
