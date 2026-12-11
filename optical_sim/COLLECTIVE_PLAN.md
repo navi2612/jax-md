@@ -438,10 +438,22 @@ Readings, written before the runs (circular-pol reference: the large-box map at 
 Analysis: `validity_checks/L1.py` along the lines of `b14.py` (structure summary, two-peak test, polar / nematic /
 lane order, anisotropy, quarter drift), with the large-box circular map at the same loop radius as reference.
 
+**Result (2026-12-11, details in `COLLECTIVE_FINDINGS.md`, "L1"):** all 48 runs complete, and the seeds agree except
+d1 at phi 0.3 and 0.6. The E_contact cut 1.3 does not carry over: d5 (uniform) is "D" at every phi, d1 (dense domains
+and an empty gas from phi 0.4) is "F". Head-on pairs carry over at 7.4 um (d2, phi 0.1-0.3) but not at 4.7 um (d5), and
+the stalled pairs sit at one angle set by the design (a property of each isolated pair, not collective order). The largest cluster follows the circular map
+by loop radius. d6 is dense at phi 0.6, with phi 0.5 on the cut. d1 has no lanes and no head-on arrest, and is
+still coarsening at 900 s. Open before the figure: the state rule for linear pol, longer d1 runs at phi 0.3-0.6, and
+a third d1 seed at phi 0.3 and 0.6.
+
 ### Rules for the diagram
 
 * Style: one diagram with one symbol per simulated point, shaded regions, lines and snapshots
-  (`squares_phase_diagram.py`). `squares_map.py` is the supporting figure and
+  (`squares_phase_diagram.py`). Since 2026-12-11 two versions: `squares_phase_diagram_clean` for the article
+  (state symbols, dense squares by kind from the 16x tests, colour, lines, region labels, four snapshots; the
+  definitions go into the caption) and `squares_phase_diagram` as the working version (also borderline rings,
+  3000 s markers, 16x diamonds and the definitions panel). In the clean version, dense points at phi 0.5-0.6 not
+  tested in 16x take the side of the dashed line; dense points below phi 0.5 are shown as not split. `squares_map.py` is the supporting figure and
   `states_explained.py` shows how the states are measured.
 * Three states only (since 2026-12-07: head-on pairs, dense phase, fluid; before: head-on pairs, clustered,
   even). The definitions are in `COLLECTIVE_FINDINGS.md`. S(k->0) and rho_disp >= 1 are not used any more.

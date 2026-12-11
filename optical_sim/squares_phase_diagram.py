@@ -1,7 +1,7 @@
 """State diagram of squares under circular polarization, in the usual form: one symbol per simulated
 point, boundary lines, one snapshot per state. No simulations.
 
-    python squares_phase_diagram.py   # -> results/state_diagrams/squares_phase_diagram.{png,pdf}
+    python squares_phase_diagram.py   # -> results/state_diagrams/squares_phase_diagram{,_clean}.{png,pdf}
                                       #    results/state_diagrams/squares_large_box_table.csv
                                       #    results/state_diagrams/squares_long_runs.csv
 
@@ -19,6 +19,10 @@ The lines are where the thresholds are crossed, with the measured quantities int
 phase separation with 16x slab starts and random starts (TESTED_16X, b11-b13): phase separated, finite domains,
 or dependent on the start; a dashed line (PS_EDGE) marks where phase separation ends, between phi 0.5 and 0.6
 (R_T 20-25 um at phi 0.5, 15-20 um at phi 0.6). The panel next to the diagram gives the definitions and the decision.
+
+Two outputs: squares_phase_diagram (working version, everything above) and squares_phase_diagram_clean (article
+version: state symbols, dense points by kind, colour, lines, labels and four snapshots; no borderline rings, 3000 s
+markers, 16x diamonds or definitions panel; ``figure_clean``).
 
 The figure of the earlier rule (rho_disp >= 1, states even and clustered) is in git history
 (commit 4b5dde0); its 1x version is kept in figures/state_diagrams/squares_phase_diagram_1x.png.
@@ -117,17 +121,50 @@ def point(ax, x, y, state, borderline=False):
     ax.plot(x, y, m, ms=ms, mfc=fc, mec=ec, mew=1.0, zorder=3, clip_on=False)
 
 
-def diagram(ax, t, long):
+def dense_kind(p, rt):
+    """Sub-state of a dense point for the clean figure: the 16x test where there is one (TESTED_16X); in the tested
+    phi range 0.5-0.6 otherwise the side of the dashed line (PS_EDGE, in log R_T); outside it None (not split)."""
+    if (p, rt) in TESTED_16X:
+        return TESTED_16X[(p, rt)]
+    (x0, y0), (x1, y1) = PS_EDGE
+    if not y0 <= p <= y1:
+        return None
+    edge = 10 ** (np.log10(x0) + (np.log10(x1) - np.log10(x0)) * (p - y0) / (y1 - y0))
+    return "S" if rt > edge else "F"
+
+
+# clean figure: one symbol per point; the dense square says which kind of dense phase
+DENSE_MK = {"S": dict(mfc=INK, mec="#ffffff"), "F": dict(mfc="#ffffff", mec=INK),
+            "U": dict(mfc=INK, mec=INK, fillstyle="left", markerfacecoloralt="#ffffff"),
+            None: dict(mfc=MUTED, mec="#ffffff")}
+DENSE_NAME = {"F": "Dense, finite domains", "U": "Dense, depends on start", "S": "Dense, phase separated",
+              None: "Dense, not split (φ < 0.5)"}
+SNAPS_CLEAN = [("F", 0.4, 5.0, "Fluid"), ("P", 0.175, 7.5, "Head-on pairs"),
+               ("D", 0.6, 12.5, "Dense, finite domains"), ("D", 0.6, 40.0, "Dense, phase separated")]
+
+
+def clean_point(ax, x, y, state):
+    m, ms, fc, ec = MK[state]
+    style = dict(mfc=fc, mec=ec) if state != "D" else DENSE_MK[dense_kind(y, x)]
+    ax.plot(x, y, m, ms=ms, mew=1.2, zorder=3, clip_on=False, **style)
+
+
+def diagram(ax, t, long, clean=False):
+    """The state diagram. clean=True: only the state symbols (dense points by kind), the colour, the lines and
+    the labels; no borderline rings, 3000 s markers or 16x diamonds (the working version keeps them)."""
     mesh = regions(ax, t)
     for _, r in t.iterrows():
-        point(ax, r.R_T, r.phi, r.state, r.borderline)
+        if clean:
+            clean_point(ax, r.R_T, r.phi, r.state)
+        else:
+            point(ax, r.R_T, r.phi, r.state, r.borderline)
     # 3000 s runs whose state differs from the 1500 s point (one marker per point, seeds agree)
-    for (p, rt), g in long.groupby(["phi", "R_T"]):
+    for (p, rt), g in ([] if clean else long.groupby(["phi", "R_T"])):
         m = t[(t.phi == p) & (t.R_T == rt)]
         if len(m) and g.state.nunique() == 1 and g.state.iloc[0] != m.state.iloc[0]:
             mk, ms, fc, ec = MK[g.state.iloc[0]]
             ax.plot(rt / 1.075, p + 0.016, mk, ms=5.5, mfc=fc, mec=ec, mew=0.8, zorder=4, clip_on=False)
-    for (p, rt), s in TESTED_16X.items():
+    for (p, rt), s in ([] if clean else TESTED_16X.items()):
         on_map = ((t.phi == p) & (t.R_T == rt)).any()
         ax.plot(rt, p + (0.022 if on_map else 0.0), "D", ms=6.0, mec=INK, mew=1.0,
                 zorder=4, clip_on=False, **DIAMOND[s])
@@ -238,6 +275,60 @@ def rules(ax):
             "phase separation ends, φ 0.5-0.6.", fontsize=8.5, color=MUTED, va="top", linespacing=1.25)
 
 
+def colourbar(fig, mesh, cax):
+    cb = fig.colorbar(mesh, cax=cax, ticks=E_TICKS)
+    cb.ax.set_yticklabels([f"{v:g}" for v in E_TICKS])
+    cb.ax.minorticks_off()
+    cb.ax.axhline(TH_DENSE["E_contact"], color=INK, lw=1.6)                  # the cut of the dense phase
+    cb.set_label("Energy per loaded contact $E_{contact}$ ($F^2/2k$)", fontsize=10, color=INK)
+    cb.ax.tick_params(labelsize=9, colors=MUTED, length=2)
+    cb.outline.set_visible(False)
+
+
+def heading_wheel(fig, x, y):
+    wheel = fig.add_axes([x, y, 0.05, 0.07], projection="polar")
+    a = np.linspace(0, 2 * np.pi, 121)
+    wheel.bar(a[:-1], 0.35, width=a[1] * 1.02, bottom=0.65, color=heading_colour(a[:-1]), align="edge")
+    wheel.set_axis_off()
+    fig.text(x + 0.025, y - 0.008, "heading", ha="center", va="top", fontsize=9, color=MUTED)
+
+
+def figure_clean(t):
+    """Article version: diagram, colour bar, four snapshots, legend. Definitions go into the caption."""
+    W, H = 14.3, 8.8
+    fig = plt.figure(figsize=(W, H), facecolor="white")
+    box_ = lambda x, y, w, h: fig.add_axes([x / W, y / H, w / W, h / H])       # in inches
+    axd = box_(0.8, 1.45, 6.6, 5.75)
+    mesh = diagram(axd, t, None, clean=True)
+    colourbar(fig, mesh, box_(7.55, 1.45, 0.16, 5.75))
+    S_ = 2.3
+    for i, (st, p, rt, title) in enumerate(SNAPS_CLEAN):
+        col, row = i % 2, i // 2
+        ax = box_(9.0 + col * (S_ + 0.35), 4.6 - row * 3.15, S_, S_)
+        r = t[(t.phi == p) & (t.R_T == rt)].iloc[0]
+        if r.state != st:
+            raise RuntimeError(f"snapshot phi {p}, R_T {rt}: state {r.state}, expected {st}")
+        box = snapshot(ax, st, p, rt, title, RESULTS_DIR / r.batch / r.run)
+        if i == 3:
+            ax.plot([box * 1e6 - 60, box * 1e6 - 10], [-12, -12], color=INK, lw=2, clip_on=False)
+            ax.text(box * 1e6 - 35, -18, "50 µm", ha="center", va="top", fontsize=9, color=INK)
+    heading_wheel(fig, 13.3 / W, 0.885)
+    fig.text(0.3 / W, 0.965, "State diagram of squares under circular polarization", fontsize=15,
+             fontweight="bold", color=INK, va="center")
+    fig.text(0.3 / W, 0.935, "Colour: energy per loaded contact, dense from 1.3 (bar). Dense points split by 16x "
+             "slab and random starts; at φ 0.5-0.6 untested points\ntake the side of the dashed line. One seed, "
+             "random start, 1500 s; 16x box for φ ≤ 0.25, 4x above. Snapshots: last frame, light-field-size window.",
+             fontsize=9.5, color=MUTED, va="top")
+    h = [plt.Line2D([], [], ls="none", marker=MK[k][0], ms=MK[k][1], mfc=MK[k][2], mec=INK if k == "F" else MK[k][3],
+                    mew=1.2, label=STATES_DENSE[k]) for k in ("F", "P")]
+    h += [plt.Line2D([], [], ls="none", marker="s", ms=9.0, mew=1.2, label=DENSE_NAME[k],
+                     **{**DENSE_MK[k], **({"mec": INK} if k in ("S", None) else {})}) for k in ("F", "U", "S", None)]
+    h.append(plt.Line2D([], [], **EDGE_STYLE, label="End of phase separation"))
+    fig.legend(handles=h, loc="lower left", bbox_to_anchor=(0.8 / W, 0.01), ncol=4, frameon=False,
+               fontsize=10, labelcolor=INK, handletextpad=0.3, columnspacing=1.4)
+    return fig
+
+
 def figure(t, long):
     W, H = 17.4, 9.6
     fig = plt.figure(figsize=(W, H), facecolor="white")
@@ -296,10 +387,10 @@ if __name__ == "__main__":
     t, long = large_table(), long_table()
     t.to_csv(OUT / "squares_large_box_table.csv", index=False)
     long.to_csv(OUT / "squares_long_runs.csv", index=False)
-    fig = figure(t, long)
-    for ext in ("png", "pdf"):
-        fig.savefig(OUT / f"squares_phase_diagram.{ext}", dpi=200)
-    plt.close(fig)
+    for name, fig in (("squares_phase_diagram", figure(t, long)), ("squares_phase_diagram_clean", figure_clean(t))):
+        for ext in ("png", "pdf"):
+            fig.savefig(OUT / f"{name}.{ext}", dpi=200)
+        plt.close(fig)
     print(len(t), "points", t.state.value_counts().to_dict(), "borderline", int(t.borderline.sum()))
     print("old rule:", t.state_rho.value_counts().to_dict())
     print(pd.crosstab(t.state_rho, t.state).to_string())
