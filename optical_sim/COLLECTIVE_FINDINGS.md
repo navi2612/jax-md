@@ -6,7 +6,16 @@ of the group read on that day, instead of cuts fitted to each batch. The circula
 set up, not launched). Until C1 and L2 exist, the diagrams described below (`squares_phase_diagram*.png`: 1500 s,
 one seed, E_contact rule; `lin_state_diagram.png`: four columns) are working versions, not figures of the article.
 The results of b8-b14 and L1 stand. Two corrections from that reading are marked in "State criteria and their
-backing in the literature".
+backing in the literature". sigma_E, the order parameter of the group's circle-swimmer paper, was tried on the
+existing runs the same day ("Trial of sigma_E" in that section): usable as the colour of the maps, for linear pol
+only in units of the push; not better than the energies we had. Later that day: linear pol is the main panel
+again, and the circular scan gets the field-simulated force of d1 as its base ("Force provenance of the circular
+map"); C1 has 120 runs of 1400 s, and five drifting d1 runs of L1 are set up for continuation (L1c). Later
+again: the six missing linear-pol columns (L2, 72 runs) are set up with interpolated forces, by Ivan's decision
+after a test of the row scaling; one field simulation at 14 rows is prepared as the check; and the alignment
+torque of the res 60 fits turned out to be a third below its converged value, which touches the d1 and 15-row
+columns ("Row scaling of force and torque", "L2 set up"). Last change of the day, by Ivan's decision: L2 and a
+new d1 column (L3) use the converged alignment torque; nothing of this has been run.
 
 **Status 2026-12-11: L1 (linear pol, four fitted designs) has a section after b14; it finds that the E_contact cut of
 the circular map does not carry over to linear pol. A new state rule (pairs, two densities, fluid) and the first linear-pol diagram follow in "New state rule"; the circular map needs the C series for it. Status 2026-12-10: the section "Current state (2026-12-07)" comes first and holds; b12 (full phase separation at
@@ -44,7 +53,8 @@ terms, summed per touching pair:
 E0 is the energy of one contact term that holds one particle's push. Free collisions give about 0.5 (0.42-0.67 at
 every point with phi <= 0.25). Above 1 a contact holds more than one particle's push: pressure inside dense
 domains. Bickmann et al. build a contact graph with the pair energy as edge weight and use the energy per particle
-E_pot / N to mark motility-induced phase separation of circle swimmers. They argue against L_c (circle-swimmer
+E_pot / N (correction 2026-12-11: its standard deviation over the particles, sigma_E, not the mean; see "Reading of
+Bickmann et al. 2022") to mark motility-induced phase separation of circle swimmers. They argue against L_c (circle-swimmer
 clusters rotate, break and re-form; L_c cannot tell dense packing from a pressed cluster) and against the largest
 cluster (depends on the box). Per contact rather than per particle, because E_pot / N also rises with the number
 of contacts: phi 0.6, R_T 5 um gives 0.92, close to the 1.2 of clustered runs at phi 0.5, R_T 15 um.
@@ -482,6 +492,198 @@ run length everywhere, 2 seeds, 4x box). The circular figures keep the E_contact
   about 1. Ours is 58-930 (R_T 80 to 5 um), and their critical Pe would be about 1.4e5 at R_T 80 um against our
   Pe of about 2700, i.e. no motility-induced phase separation at all. Only the trends carry over.
 
+### Row scaling of force and torque: can the missing rows be interpolated? (2026-12-11)
+
+Ivan's question: can the designs with other row counts be scaled from the forces and torques that exist, so that
+not every one needs a field simulation? Tested with `validity_checks/row_scaling.py` on the field results on this
+PC (linear pol, res 60, 30 uW). The layout names in the case files confirm the row counts: d5 top 4 rows, d2 top
+half, d6 top 12 rows, d1 all 16. Three more layouts exist that no model here had used: design 7 (right 5 of 10
+columns), design 8 (right 3 columns), design 9 (one quadrant).
+
+**The physical picture.** Every dimer gives the same force and torque, and the filled part acts at its centre:
+force = (share of dimers) x force of d1; torque = (share) x torque of d1 - (offset of the centre) x force. For
+rows filled from the top the offset is (1 - f) x 4.8 um, which gives the f (1 - f) term of `row_model.py`.
+
+**Test 1: the two-parameter row model, one design left out** (fitted on three, asked for the fourth):
+
+| Left out | Loop radius, field | predicted | Mean speed, field | predicted | kappa, field | predicted |
+|---|---:|---:|---:|---:|---:|---:|
+| d5, 4 rows (edge of the range) | 4.71 um | 4.84 (+3 %) | 0.98 um/s | 1.13 (+15 %) | 1.62 | 1.87 |
+| d2, 8 rows | 7.44 um | 7.21 (-3 %) | 2.26 | 2.19 (-3 %) | 1.82 | 1.77 |
+| d6, 12 rows | 14.22 um | 15.30 (+8 %) | 3.50 | 3.36 (-4 %) | 1.92 | 1.72 |
+| d1, 16 rows (edge) | locked | locked | 7.93 | 8.11 (+2 %) | 0 | 0.74 |
+
+**Test 2: no free parameter, scaled from d1 alone:** loop radius 4.74, 7.11, 14.32 um for 4, 8, 12 rows
+(+0.6 %, -4 %, +0.7 %); mean speed +20 %, +5 %, +1 %; kappa 2.0-2.1 against 1.6-1.9.
+
+**Test 3: layouts outside the row family, force scaled by the share of dimers:** the main force coefficient (FX
+at polarization angle 0) is right to -0.2 % (5 columns), -2.4 % (3 columns), -3.2 % (quadrant). The quadrant's
+main torque coefficient is -2212 pN nm against -2235 scaled (1 %).
+
+**What scales and what does not.**
+* The main force coefficient and the lever-arm torque add up dimer by dimer to within 4 % in all six designs.
+* The force coefficient at polarization angle 90 (FX_B, about a third of the main one) does not: scaling from d1
+  overestimates it by 5 % (12 rows), 15 % (8 rows), 21-46 % (4 rows, columns, quadrant). It is weaker than
+  proportional for sparse fillings. This is what puts the speed off for few rows and kappa off everywhere.
+* So the loop radius, the axis of the diagram, is predicted to 1-8 %; the mean speed to 2-15 % (only the clock,
+  the runs are compared at equal path); kappa, the unevenness of the turning, to about 0.2.
+
+**For the six rows of L2** the two models agree: loop radius 5.8 / 5.7 um (6 rows), 9.8 / 9.5 (10), 11.9 / 11.4
+(11), 20.0 / 19.2 (13), 30.4 / 29.4 (14), 66.9 / 67.2 (15). A 3 % error of the constant torque moves the radius by
+4 % at 13 and 14 rows and by 5 % at 15 rows, less than feared for the neighbourhood of the locking point. The
+columns of the diagram are a factor 1.2 to 2.2 apart, so an error of this size does not move a column into its
+neighbour.
+
+**Limits.** Four designs, so each left-out test has one degree of freedom. 13, 14 and 15 rows lie between d6
+(loops of 14 um) and d1 (locked), where the radius rises from 20 to 67 um; no field result lies in that stretch.
+How much the collective state depends on kappa at fixed radius is not known. All at res 60 (see the next section
+for what that means for the alignment torque).
+
+**Reading.** The scaling is sound enough to run the missing columns with interpolated forces, marked as such
+(`force_provenance` class `interpolated_design`, as b14). One field simulation at 14 rows would turn the stretch
+between 12 and 16 rows, where the border of phase separation lies, from an interpolation into a tested one.
+**Decided by Ivan the same day:** L2 runs with the interpolated forces, and only 14 rows get a field simulation
+(`COLLECTIVE_PLAN.md`, section 0, "L2").
+
+### L2 set up; Ivan's earlier note on the per-dimer model; the alignment torque at res 60 (2026-12-11)
+
+**An earlier and fuller test of the same scaling exists.** `meep_simulations/metaspinner/force_fit_model_findings.md`
+(2026-11-10) tests a model in which every dimer has the same force and torque, calibrated on design 1, against the
+field results of designs 2-9. I found it only while preparing the 14-row case, after the test above. It agrees
+with that test and goes further:
+* Force for the field along the dimer axis: the same per dimer from 4 to 16 rows and from 3 to 10 columns, within
+  2-4 %. Torques that are lever arm times force (designs 2, 5, 6) carry over within about 5 %. (Above: 4 %.)
+* Force for the field across the dimer axis (our FX_B) is lost at every edge of a patch: small patches are
+  overestimated by up to 1.46 times. (Above: 5-46 %.) The note has a correction per missing neighbour that
+  brings this to 0.85-1.05; it is not in `row_model.py`, whose f (1 - f) term takes up most of it for rows.
+* The sideways force F_y is not predicted by the model, not even in sign at 45 deg. It is a few percent of F_x.
+* Its rule: good for screening layouts of large patches; "every final candidate needs a full FDTD run".
+* Design 9 is the top right quadrant of the plate (5 columns x 8 rows, centre at (2.37, 2.40) um; read from the
+  layout file), as assumed in test 3 above.
+
+**The alignment torque is not converged at res 60.** Torque of design 1 at a polarization angle of 45 deg
+(10 uW): 122.2 pN nm at res 60, 187.1 at res 72, 186.0 at res 80 (run of 2026-11-11, after the note). So it is
+converged from res 72 on, and the res 60 value is 34 % too low. The force changes by less than 1 % (0.842, 0.836,
+0.845 pN). Every linear-pol fit of the particle simulations is res 60 (L1, b14, `row_model.py`). With TZ_C
+multiplied by 1.52, which for the partly filled designs is an assumption because only design 1 has runs above
+res 60 (`validity_checks/row_scaling.py`, part 6):
+
+| Rows | Loop radius, res 60 | with the converged alignment torque | kappa |
+|---|---:|---:|---|
+| 4 (d5), 6, 8 (d2) | 4.7, 5.8, 7.4 um | unchanged within 0.5 % | unchanged within 0.02 |
+| 10, 11, 12 (d6) | 9.8, 11.9, 14.2 um | +1 % | 1.79 -> 1.77, 1.79 -> 1.76, 1.92 -> 1.85 |
+| 13 | 20.0 um | 20.5 um (+2 %) | 1.77 -> 1.68 |
+| 14 | 30.4 um | 32.2 um (+6 %) | 1.71 -> 1.54 |
+| 15 | 66.9 um | 101.8 um (+52 %) | 1.44 -> 1.13 |
+| 16 (d1) | locked | locked; locking torque 367 -> 558 pN nm | |
+
+Locking would start at 15.2 instead of 15.5 rows. Reading: the looping columns up to 14 rows stand. The d1
+column of L1, the one with phase separation, and the 15-row column of L2 have an alignment torque that is a third
+too weak. Whether the collective state of d1 depends on its locking torque in this range has not been run. Open
+question in the plan, with a proposal (24 runs after L2).
+
+**Why res 60, and what else moves with resolution (Ivan's question, 2026-12-11).** L2 interpolates from res 60
+because the row designs exist at no other resolution: designs 5, 2 and 6 have their three angles at res 60 only;
+design 1 has res 72 at 45 deg and circular, res 80 at 45 deg. The one other design with all three angles at two
+resolutions is design 4 (diagonal): from res 60 to 72 its F_x changes by +0.7 %, -0.1 %, -3.1 % and its torque by
+-4.4 %, +0.4 %, +1.1 % (0, 45, 90 deg). Its torque is mostly lever arm times force. So forces and lever-arm torques
+are converged at res 60 to a few percent, and what is not converged is the alignment torque of the dimer itself
+(design 1: 1.56 -> 2.37 pN nm per dimer at 10 uW). This is why a correction of TZ_C alone is a reasonable
+estimate of the res 72 coefficients, and why it is still an estimate for the partly filled designs.
+
+**The switch (decided by Ivan, 2026-12-11, before any L2 run).** From L2 on the linear-pol runs take the
+alignment coefficient at its res 80 value and keep the res 60 forces and lever-arm torques.
+* Code: `row_model.ALIGN_RUNS` (the three field results of design 1 at 45 deg, with run ids), `align_factor()` =
+  185.949 / 122.240 = 1.5212, `with_alignment(TZ)`; `sweep_collective`: `fitted_linear(..., align=80)`,
+  `rows(..., align=80)`, label part `_al80`, block `alignment_correction` in the metadata (factor, the res 60
+  TZ, the two runs, `measured_for_this_design`); `force_provenance` names the alignment torque of every
+  linear-pol run: "as fitted" (res 60, with the note that it is not converged), "field simulation of this
+  design" (d1) or "scaled with the factor of design 1" (every other row count).
+* `GRIDS["L2"]` now uses it: loop radius 5.8, 9.9, 12.0, 20.5, 32.2, 101.8 um for 6, 10, 11, 13, 14, 15 rows,
+  kappa 1.78, 1.77, 1.76, 1.68, 1.54, 1.13; T 4400, 2600, 2300, 2000, 1800, 1700 s (13 rows went from 1900 to
+  2000 s by the rounding), 177 600 simulated seconds.
+* `GRIDS["L3"]`, new: the d1 column of L1 again, 12 runs of 900 s, TZ_C 1115.7 instead of 733.4 pN nm. This is
+  2 x 3 x 185.949, the res 80 field result of d1 at 30 uW, so for this column nothing is assumed.
+* Checked without running a simulation: the drive function gives 557.8 pN nm at 45 deg for L3 (field result at
+  res 80: 557.8) and 366.7 for the L1 run (res 60: 366.7), with the same force; 0 at 0 and 90 deg for both.
+  L2: 72 unique labels, all with `_al80`, none used by another grid; L3: 12 labels, two runs per worker. The
+  labels and the order of all other grids are unchanged, L1 and b14 still list 0 runs to do.
+* What it does not settle: the factor for the partly filled designs. A job for one res 72 run of 14 rows at
+  45 deg is prepared (`metaspinner/jobs/metavehicle_design10_rows14_res72.sh`); `row_scaling.py` reads it and
+  compares the factor (one run fixes it to about +-0.16). The comparison code was tried on made-up results in
+  the scratchpad for each of its readings.
+* L1's columns of d5, d2, d6 stay at res 60: loop radius 4.7, 7.4, 14.2 um against 4.7, 7.5, 14.4 um with the
+  correction, kappa 1.62, 1.82, 1.92 against 1.62, 1.80, 1.85.
+
+**Correction to "Force provenance of the circular map" below:** the res 30 result of d1 (R_T 39.6 um) was called
+"not converged" there. The res 30 runs used a silicon index of 3.55, the later ones 3.8 (section 3.6 of Ivan's
+note), so it is another particle, not a convergence test. The conclusion stands: no field result of the present
+particle has R_T above 11.6 um.
+
+**L2 as first set up, with the res 60 alignment torque (replaced the same day, see "The switch" above)**
+(`sweep_collective.GRIDS["L2"]`; `path_T` and `lin_grid` now take row counts): 72 runs, rows 6,
+10, 11, 13, 14, 15 x phi 0.1-0.6 x seeds 0, 1; T 4400, 2600, 2300, 1900, 1800, 1700 s (path 7066-7398 um). Checked
+without running: 72 unique labels, none shared with another grid; the labels and the order of all 21 older grids
+are unchanged; seed 0 is complete after run 36; every worker gets one run of each row count per seed (29 400
+simulated seconds); provenance class `interpolated_design`, `real_design_used: false`.
+
+**Run times measured on L1** (worker logs, 6 workers on 2 GPUs): 0.2-4.0 s of wall time per simulated second,
+rising with phi (means 0.9, 1.1, 1.7, 2.4, 2.8, 2.9 at phi 0.1-0.6), 2.3 on average; 105 worker-hours, 19.3 h in
+all, 4.0 GB. The 3.7 s used for the estimates until now holds only for the dense runs. So L2 is about 21 h and
+C1 about 20 h, not 29 h.
+
+**The 14-row check** is prepared as design 10 in `meep_simulations/metaspinner` (layout script, layout, case
+file, job script; the layout read back: 140 dimers, 14 rows from y = -3.3 to +4.5 um, centre of the filled part
+at y = +0.6 um, on the same lattice as designs 5, 6 and 1). `validity_checks/row_scaling.py`, part 5, prints the
+interpolation (loop radius 30.4 um, kappa 1.71, TZ_A -2002, TZ_B -617, TZ_C 646 pN nm, FX_A 3.29, FX_B 1.13 pN at
+30 uW) and, once the three results are there, the comparison with the reading fixed in the plan.
+
+### Force provenance of the circular map (2026-12-11)
+
+Ivan's question: is it sound that the circular map has no field simulation behind it? Checked against
+`force_provenance.py`, `sweep_collective.py` and the field results in `meep_simulations/cluster_simulations`
+(`summary.json`, stored at 10 uW; the runs use 30 uW, three times those values).
+
+* **What b1-b13 used.** A force of 1.135 pN along the body axis; by `force_provenance.REFERENCE_FORCE_NOTE` the
+  first coefficient of the June 2026 res 30 linear fit, not the force of a current design. The torque is chosen to
+  set R_T. Class `tunable_radius`, by Ivan's rule of 2026-11-18 that the radius can be set through the metasurface.
+* **Field results under circular polarization (right-handed), at 30 uW, with the drag of the code:**
+
+  | Design | Resolution | Force [pN] | Speed [um/s] | Torque [pN nm] | R_T [um] | Push off the body axis |
+  |---|---:|---:|---:|---:|---:|---:|
+  | d1 | 30 | 3.23 | 6.87 | -1387 | 39.6 | 2.6 deg |
+  | d1 | 60 | 2.52 | 5.37 | -3779 | 11.36 | 3.0 deg |
+  | d1 | 72 | 2.51 | 5.34 | -3690 | 11.58 | 3.0 deg |
+  | d2 | 60 | 1.27 | 2.71 | -4175 | 5.18 | 9.3 deg |
+  | design 9 | 60 | 0.61 | 1.30 | -1741 | 5.98 | 10.0 deg |
+  | d4 | 60 | 0.34 | 0.72 | 1708 | 3.38 | 12.8 deg |
+  | d3 | 60 | 0 | 0 | -9739 | spinner | |
+
+  The res 30 result of d1 is an older run with a silicon index of 3.55 instead of 3.8, so it is another particle
+  and no evidence for a design with a large radius (first written here as "not converged"; corrected the same
+  day, see "L2 set up" above). **No field result has R_T above 11.6 um, while the phase separation of the
+  circular map lies at about 25 um and above.** There is no circular-pol result for d5 and d6.
+* **Why a scan with a chosen torque is still sound.** The motion is overdamped with almost no noise, so the size
+  of the force only sets the clock: the states depend on R_T / side, phi and the direction of the push in the
+  body, compared at equal path. The simulation has two more numbers: the softness of the contacts F / (k side)
+  and the time-step number k dt / gamma_t = 0.021, which does not depend on the force. Tested once, in b3
+  ("Transfer to the fitted designs" below): states and cluster sizes carried over to the fitted d1 and d2, the
+  stopped fraction did not (d2: 21 % against 7 %, 47 % against 30 %). That test was in the 1x box, 1500 s, one
+  seed, and not at equal path.
+* **Decisions of Ivan, 2026-12-11.** Linear pol first and as the main panel, because every column there is a
+  field simulation. From C1 on the circular scan uses the res 72 force of d1 (2.51 pN, 3 deg off the axis) with
+  the torque varied, and has a column at d1's own 11.58 um with the fitted torque. `COLLECTIVE_PLAN.md`, section
+  0, "C1". Ivan confirmed 30 uW and the res 72 result as the base the same day. The 14 points that exist with the old force test whether the force only sets the clock.
+* **Code.** `sweep_collective.CIRC_BASES`, `circle(..., base="d1")`, `GRIDS["C1"]` (120 runs of 1400 s),
+  `GRIDS["L1c"]` (the five drifting d1 runs of L1 continued; `fitted_linear` can now continue a run);
+  `force_provenance.describe_run` names the force as fitted and the torque as chosen, or both as fitted at
+  11.58 um. Checked without running: 120 unique labels, 20 runs per worker, the drive of the 11.58 um column
+  gives (2.508, 0.132) pN and -3690 pN nm; the labels of L1 and of the old circle runs are unchanged.
+* **Sign of the turning-rate ratio.** d1 turns clockwise. `analysis.analyze` now gives the set rate the sense of
+  the torque, so `omega_ratio` is positive for either sense. Only the 8 fitted circular runs of b3 held negative
+  values (-0.12 to -0.78); they were analysed again on this PC, and no other value changed. The cache version
+  was not raised, so a b3 cache on another PC keeps the negative sign until it is analysed again.
+
 ### State criteria and their backing in the literature (2026-12-11)
 
 For the methods of the article: which of our criteria come from the papers in `articles/` (all from the Wittkowski
@@ -497,7 +699,7 @@ work (p. 7).
 | Paper | Order parameter | Border placed by | Threshold |
 |---|---|---|---|
 | Jeggle, Stenhammar, Wittkowski, JCP 152, 194903 (2020): 2D ABPs | L_c | comparison with an earlier boundary and a critical-point estimate (p. 4) | none |
-| Bickmann, Bröker, Jeggle, Wittkowski, JCP 156, 194904 (2022): circle swimmers | E_pot / N on a contact graph | analytical spinodal; Liao & Klapp's boundary (largest cluster about 0.3) (p. 4-6) | none |
+| Bickmann, Bröker, Jeggle, Wittkowski, JCP 156, 194904 (2022): circle swimmers | sigma_E: standard deviation of the interaction energy per particle, from a contact graph (corrected 2026-12-11; "E_pot / N" before) | analytical spinodal; Liao & Klapp's boundary (largest cluster about 0.3) (p. 4-6) | none |
 | Bickmann, Bröker, Wittkowski, PRE 108, 044601 (2023): ABPs in traps | E_int / N in the trap | "sudden and sharp" rise, against the spinodal (p. 5-6) | none |
 | Bröker, Bickmann, te Vrugt, Cates, Wittkowski, PRL 131, 168203 (2023): orientation-dependent propulsion | standard deviation of E_int / eps (corrected 2026-12-11; "E_int / N" before) | green line as a guide to the eye, against the analytical spinodal (p. 3) | none |
 | Bröker, te Vrugt, Jeggle, Stenhammar, Wittkowski, Soft Matter 20, 224 (2024): 3D ABPs | L_c | high L_c, "confirmed by visual inspection" (p. 3-4) | none |
@@ -506,18 +708,147 @@ work (p. 7).
 **Corrections from the reading of 2026-12-11** (PRL and Commun. Phys. paper read in full, text and figures; the
 other four PDFs were not in `articles/` on that PC):
 * The PRL uses the **standard deviation** of the reduced interaction energy, sigma(E_int / eps), not the energy
-  per particle, and cites Bickmann 2022 for it. So the entry "E_pot / N" for Bickmann 2022 above, and "per-particle
-  interaction energy is the criterion of ... Bröker 2023" below, need a check against that PDF.
+  per particle, and cites Bickmann 2022 for it. Checked later that day against Bickmann 2022 itself
+  (`articles/194904_1_online.pdf`): it is the standard deviation there too, see "Reading of Bickmann et al. 2022"
+  below. The entries above and below are corrected.
 * The Commun. Phys. paper fixes one protocol for the whole grid (random start, box of side 128 sigma_0,
   500 tau_LJ, the first 200 discarded, averages over the last 300) and shows each order parameter as its own map,
   the cuts that place the borders, and a snapshot table of the whole grid. This is the procedure adopted in
   `COLLECTIVE_PLAN.md` section 0.
 
+**Reading of Bickmann et al. 2022 and Bickmann & Wittkowski 2020 (2026-12-11).** Both read in full
+(`articles/194904_1_online.pdf`; `articles/1909.03369v1.pdf`, J. Phys.: Condens. Matter 32, 214001). Numbers of
+ours from `sweep_collective.py` and kT at 300 K; the spinodal formula was evaluated with a script that reproduces
+the paper's critical point (Pe_c 41.6, Phi_c 0.589 against 41.5, 0.588) and Eq. (23) at omega* 0.5 and 1.
+
+* **Model:** spheres with a constant angular velocity omega and rotational noise D_R; no torque from contacts.
+* **Theory:** density equation with a diffusion coefficient D(rho) = D_T + (repulsion term, grows with rho) +
+  v(rho) (v(rho) + rho v'(rho)) / (2 D_R (1 + omega*^2)), with v(rho) = v0 - 4 A rho the speed slowed by crowding
+  and omega* = omega / D_R. Spinodal: D(rho) = 0. The coefficients A are integrals over the pair-distribution
+  function of the uniform state, taken from a fit to simulations of WCA disks (Jeggle 2020). So the formula is
+  analytical, its numbers are for WCA disks only.
+* **Circling enters only through D_R,eff = D_R (1 + omega*^2),** the rate that gives the long-time diffusion of a
+  free circle swimmer. Stated validity: rotational invariance needs omega* << 1; state diagrams up to omega* = 1;
+  "should be applied predominantly for low values of omega*"; not expected to hold for nonspherical particles with
+  angular interactions (pages 4, 5 and 7 of this PDF, which has a cover page).
+* **Protocol of their state diagrams:** five panels with the same axes (Pe 10-250, Phi 0.2-0.9) for omega* = 0,
+  0.25, 0.5, 0.75, 1; periodic box of side 128 sigma, N = 4172-18 775, random start, 250 tau_LJ, the first 125
+  discarded, positions every 2.5 tau_LJ. sigma_E: each particle gets half the potential energy of its contacts
+  (in eps); the distribution over the particles is pooled over 50 frames and its standard deviation taken. They
+  argue against visual inspection (not objective), the largest cluster (depends on the system size) and L_c
+  (depends on the system size; fails for clusters that rotate, break and re-form, and at high density).
+* **Our parameters in their terms:** v0 2.415 um/s, D_T 0.0088 um^2/s, D_R 5.18e-4 1/s, Pe = v0 l / D_T = 2740,
+  omega* = 58 (R_T 80 um) to 933 (5 um). Eq. (23) gives Pe_c = 1.4e5 to 3.6e7, i.e. 51 to 13 000 times our Pe;
+  phase separation would need omega* < 8.1, R_T > 573 um (57 sides). The runs separate down to R_T about 25 um
+  (omega* 187, Pe_c / Pe = 518). **The formula cannot be applied to our runs; this confirms "Limits of the new
+  rule".**
+* **Why, in physical terms.** D_R,eff measures how far a free particle wanders in the long run. With almost no
+  noise a circle swimmer stays on its circle, so the theory sees a particle that hardly moves (v0 / D_R,eff =
+  0.34 um at R_T 40 um). In the runs the transport comes from collisions, and contacts block the turning, which
+  spheres do not have: the mean turning rate (`omega_ratio`, 1x map, 1500 s) is 0.13-0.22 of the free rate at
+  phi 0.5 and 0.08-0.15 at phi 0.6 for R_T 7.5-40 um. A guess not tested: the blocked turning is why squares
+  separate at much smaller R_T than the disk theory allows.
+* **Straight limit.** For omega = 0 and our Pe the same formula gives the lower spinodal density 0.40 (below it
+  no instability at any Pe). Our straight squares separate at phi 0.4 (slowly, b11) and 0.5. A number to put next
+  to the straight column of C1; it is for disks, so agreement is not a test.
+* **Noise-free reference:** they cite Lei, Ciamarra, Ni, Sci. Adv. 5, eaau7423 (2019) for circle swimmers at
+  vanishing temperature (simulations and a dynamic mean-field theory). Not read; it is the closer comparison
+  for our regime.
+* Confirmed: the question at which omega* full phase separation gives way to arrested phase separation is named
+  as open (page 9 of the PDF), and an extension to other particle shapes as future work.
+
+**Trial of sigma_E on the existing runs (2026-12-11).** `validity_checks/sigma_E.py`, 82 runs: L1 (48), b10, b11,
+b13 (34). No new runs. Definition as Bickmann 2022: every particle gets half the energy of each of its contacts
+(`analysis.pair_energy`), the values of all particles and of the frames every 25 s of the second half are pooled,
+sigma_E is their standard deviation, in units of E0 = F^2 / 2k. Check: its mean equals the stored E_pot to 4e-16
+in all 82 runs (58 at first; b10 and b11 had caches without energies on this PC until the re-analysis below). Table `results/validity_check/sigma_E.csv`, figure `sigma_E.png` next to it. "Two densities" below means
+dip <= 0.5 in the last sixth, the rule of the current diagrams; it is used here only to label the runs.
+
+* **Linear pol (L1), in E0: it does not separate the states.** 5 of the 48 runs have two densities (d1 at phi 0.6,
+  0.5, and one seed at 0.4). sigma_E is 2.75-5.11 in them and 0.14-5.88 in the others; the even d6 at phi 0.6
+  (5.68, 5.88; dip 0.96, 1.00) lies above every separated run. Cause as for E_contact: the designs push
+  with different strength at the headings their particles take (d1 0.73-0.79 F, d6 1.23-1.24 F).
+* **Linear pol, in units of the mean squared push (sigma_E / F_rms^2): it separates them.** Two densities 5.16-9.68,
+  all others 0.11-3.86. Mean of the two seeds:
+
+  | phi | d5 | d2 | d6 | d1 |
+  |---|---|---|---|---|
+  | 0.6 | 1.37 | 1.47 | 3.78 | 7.91 |
+  | 0.5 | 1.01 | 0.96 | 1.79 | 5.30 |
+  | 0.4 | 0.76 | 0.64 | 1.24 | 4.64 |
+  | 0.3 | 0.53 | 0.44 | 0.76 | 2.34 |
+  | 0.2 | 0.28 | 0.29 | 0.50 | 0.86 |
+  | 0.1 | 0.12 | 0.25 | 0.33 | 0.33 |
+
+  The fault of E_contact is gone: d5 is lowest or second lowest at every phi (E_contact had it highest up to phi
+  0.5). The gap is narrow and held by border cells: d1 at phi 0.4 seed 1 (3.86, dip 0.60) and d6 at phi 0.6 (3.70,
+  3.86, one density, largest cluster 0.82) against d1 at phi 0.5 seed 1 (5.16). The same split is given by the
+  mean energy per particle in push units (two densities 3.05-6.28, others 0.01-2.42), by E_contact in push units
+  (the E_self of L1: 1.78-3.18 against 0.32-1.50) and by the contacts per particle z (3.39-3.94 against 0.02-3.23).
+* **Pairs do not show in it.** The 8 runs of the pair state have 0.25-0.45, as the fluid cells next to them. The
+  stopped fraction stays the measure for pairs.
+* **Circular pol (17 runs: 4x box, random start, 3000 s, phi 0.4-0.6), in E0: it follows the dip.** Rank correlation
+  with the dip -0.89; two densities (8 runs) 6.51-16.64, others 2.88-7.37; two runs overlap (phi 0.6, R_T 20 um:
+  7.37 at dip 0.69; phi 0.5, R_T 40 um, seed 1: 6.51 at dip 0.44). E_contact (-0.88, 3 runs overlap) and the mean
+  energy per particle (-0.87, 3) are as good, z slightly worse (-0.85, 4), the largest cluster clearly worse
+  (-0.65, 8).
+* **It carries the information of E_pot.** sigma_E / E_pot is 1.42-1.83 in the circular runs and 1.12-2.09 in L1
+  wherever more than half of the particles carry load; rank correlation of the two 0.98 (circular). They differ
+  only in the dilute d5 runs (ratio up to 12 at phi 0.1, where 2 % of the particles carry load). So the correction
+  "sigma_E, not the mean" matters for the citation, hardly for the numbers.
+* **In separated runs it is not a number of the state.** phi 0.5, R_T 40 um: 16.6 and 6.5 for the two seeds in the 4x
+  box, 11.5 in the 16x box, 26.9 in the 16x box after 6000 s (other seed). Straight, phi 0.4: 3.3 at 3000 s, 11.7 at
+  6000 s (the dip falls from 0.78 to 0.12). Slab start at phi 0.5, R_T 20 um, 16x: 15.2 against 3.6 from the random
+  start. In one-density runs it is steadier: phi 0.5, R_T 20 um gives 2.9 and 4.3 (seeds, 4x) and 3.6 (16x). Seeds
+  of L1: median ratio 1.05, largest 2.5 (d1, phi 0.3, a border cell). Bickmann 2022 call sigma_E rather independent
+  of the box. Here it grows with the domain and with time. An interpretation, not tested: with almost no noise the
+  particles in a domain keep pushing inwards, so the load adds up along the domain; Brownian particles inside a
+  domain lose their direction.
+* **What a high energy means depends on the mechanism (ellipsoid paper, Commun. Phys. 7, 238, section
+  "Classification of states").** For spheres in a phase-separated cluster the boundary particles press on the
+  inside. For their ellipsoids the outer layer is aligned with the cluster and adds no pressure; the high energy
+  comes from polar clusters that collide. Which of the two holds in the domains of the squares is not determined;
+  the local polar order (planned for the linear panel) is the measure that would tell.
+* **Contact stiffness:** one run with 4 k (phi 0.5, R_T 40 um, 4x): 8.0 in its own E0, inside the seed scatter of the
+  standard runs (6.5, 16.6). One point; the unit E0 is meant to remove k.
+
+**Correction of the same day: sigma_E is one of two forms the group uses.** The ellipsoid paper (Bröker et al.,
+Commun. Phys. 7, 238 (2024): length-to-diameter ratio 2, Pe against packing density, box 128 sigma, random start,
+500 tau_LJ of which the first 200 are discarded) uses the mean interaction energy per particle E_int / (eps N),
+next to the local polarization and the nematic order, and says its borders are "not sharp" and come from the order
+parameters and visual inspection. That mean is our E_pot. Given the point above (sigma_E = 1.1-2.1 E_pot), the
+argument "the group's order parameter" holds for both forms, and the mean is the one from the paper with
+anisotropic particles. The plan now names the interaction energy per particle as the colour candidate, the mean
+first and sigma_E as the check (`COLLECTIVE_PLAN.md`, "Figures").
+
+**What follows.** The interaction energy per particle (as sigma_E or as its mean) can be the colour of the maps,
+as in the group's papers: for circular pol in E0, for
+linear pol in units of the mean squared push (our addition; without it the linear panel is wrong). It is no better
+than the energies we had on circular pol, and it does not make the border sharper; what it gains is that it is
+the group's order parameter and that, taken per particle and in push units, it has no d5 artefact. It does not
+replace the dip (two densities) or the stopped fraction (pairs), and its value inside the separated region must not
+be read as a property of the state. In `analysis.analyze_structure` since 2026-12-11 (cache version 3: `sigma_E`, `F_rms`, `sigma_E_push`), decided
+by Ivan; see `COLLECTIVE_PLAN.md`, "Figures".
+
+**sigma_E in the standard analysis: check of 2026-12-11.** `analysis.py` got `particle_energy` (energy per
+particle; `pair_energy` is now its sum), `push_rms` (F_rms; 1 unless the metadata holds the linear-pol
+coefficients) and three columns in `structure_summary.csv`: `sigma_E`, `F_rms`, `sigma_E_push`; `structure.npz`
+holds sigma_E per sampled frame. All 351 runs of b1-b14 and L1 on this PC were analysed again
+(`python analysis.py --structure results/collective_<batch> 12`; 29 min in total on 12 processes, CPU only):
+
+* No value of the old caches changed: largest relative difference 4e-16 over every number they held (b12, b13,
+  b14, L1 were at version 2; b1-b11 were still at version 1 on this PC, without energies).
+* sigma_E equals the trial script on its 82 runs to 4e-16, F_rms to 1.5e-7.
+* F_rms is 1 and sigma_E_push equals sigma_E in all circular-pol runs. L1: F_rms 0.73-0.79 (d1), 1.12-1.18 (d5),
+  1.14-1.26 (d2), 1.23-1.24 (d6).
+* `squares_map.structure_of` refuses caches of another version, so the same command has to be run once per batch
+  on any other PC before a figure script is used there with this code.
+
 **Our criteria against this.**
 
 | Our criterion | Where used | Backing |
 |---|---|---|
-| E_contact (energy per loaded contact) as the order parameter of the dense phase | state rule, colour of the diagrams | **Backed:** per-particle interaction energy is the criterion of Bickmann 2022, 2023 and Bröker 2023, argued to cope with rotating, breaking clusters and to be independent of the box (Bickmann 2022, p. 4-5). Per contact instead of per particle is our variant (see "The two new measures") |
+| E_contact (energy per loaded contact) as the order parameter of the dense phase | state rule, colour of the diagrams | **Partly backed (corrected 2026-12-11):** Bickmann 2022 and the PRL (Bröker 2023) use the standard deviation sigma_E of the per-particle interaction energy, argued to cope with rotating, breaking clusters and to be rather independent of the box (Bickmann 2022, p. 4-5); the ellipsoid paper (Bröker 2024) uses the mean per particle; Bickmann 2023 not checked again. The mean per loaded contact is our variant (see "The two new measures"), so it is further from the papers than written here before |
 | E_contact >= 1.3 | border of D | **Ours:** a cut inside a gap of our data (1.20-1.40). The papers use no number. To report as a choice, and to cross-check against where E_contact rises sharply |
 | Head-on pairs: stopped >= 0.25 and head-on >= 0.3 | state P | **Ours:** a state specific to squares, not in the papers |
 | Two densities in the local-density histogram (two-peak test, dip) | b10-b14, phase separated vs not | Standard in the wider MIPS literature, **not used in these six papers**; references still to be looked up and checked before the article. Dip <= 0.5 and > 0.8 are our cuts |

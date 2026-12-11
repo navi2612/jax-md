@@ -28,7 +28,7 @@ supplement (simulation details) is not in the folder.
 | Control parameters | Two dimensionless ones (Pe, Phi_0); a third one as separate diagrams side by side (PRL: three modulation amplitudes, same axes) | R_T against phi; rows against phi with another rule and colour |
 | Grid | Regular; Commun. Phys. about 25 x 16 points (Pe 2-50 in steps of 2, Phi_0 0.1-0.85 in steps of 0.05, read off the cuts of its Fig. 2) | Irregular, points added next to the lines one at a time |
 | Protocol | The same at every point: random start, one periodic box (side 128 sigma_0), 500 tau_LJ, the first 200 discarded, order parameters every tau_LJ over the last 300 and averaged | Boxes 1x / 4x / 16x, 1500-9000 s, random and slab starts |
-| Order parameters | Continuous, each as its own colour map: E_int / (eps N), local polarization, nematic order (Commun. Phys.); the standard deviation of E_int / eps (PRL) | One colour (L_c, then E_contact, then z) |
+| Order parameters | Continuous, each as its own colour map: E_int / (eps N), local polarization, nematic order (Commun. Phys.); sigma_E, the standard deviation of the interaction energy per particle (PRL, and the circle-swimmer paper Bickmann 2022, read later on 2026-12-11) | One colour (L_c, then E_contact, then z) |
 | Borders | Where an order parameter changes its trend along a cut (start of a rise, a minimum, a sharp rise), together with a table of snapshots of the whole grid; called "not sharp" (Commun. Phys.) and "guide to the eye" (PRL). No numerical threshold | Cuts 1.3, 0.25, 0.3, 0.5 |
 | Shown | Snapshot table of the grid with the border; maps with the border; one snapshot per state; the cuts that place the border | One diagram with symbols and snapshots |
 | Not done there | Slab starts, box scaling, two-density test, coarsening | b8-b13: goes beyond the papers |
@@ -48,9 +48,32 @@ results (earlier onset, elongated domains, currents through the interface) are t
   is drawn where the measure of that state changes sharply along a cut of the uniform data, checked against the
   snapshot table. The numbers 0.25 / 0.3 (pairs) and 0.5 (dip) are quoted only if the data jump there; where a
   measure rises smoothly the border is called a crossover. No new cut is introduced.
-* **One figure, two panels.** Circular and linear polarization with the same axes, protocol, measures and colour
-  (as the PRL's Fig. 2 a-c), instead of linear pol as the main figure with the circular map as a reference
-  (decision of 2026-12-10).
+* **One figure, linear pol as the main panel (changed back on 2026-12-11, later the same day).** The first
+  version of this section made circular and linear pol two equal panels. That is withdrawn. Ivan's point: only
+  linear pol has a field simulation behind every column. The circular scan has chosen torques, and no field
+  result exists for a design with R_T above 11.6 um, while the phase separation of the circular map lies at
+  25 um and above (`COLLECTIVE_FINDINGS.md`, "Force provenance of the circular map"). So the decision of
+  2026-12-10 holds again: linear pol is the main panel; the circular map is its reference, with the same axes,
+  protocol, measures and colour (as the PRL's Fig. 2 a-c), and with the real designs marked on it.
+* **The missing linear-pol columns come from a tested scaling, not from six field simulations (Ivan,
+  2026-12-11; this changes step 3 and the sentence above).** Rows 6, 10, 11, 13, 14, 15 are run with the
+  coefficients that `row_model.py` interpolates from the four field-simulated designs, and are marked as
+  interpolated in every figure. Basis: the test on the field results (`COLLECTIVE_FINDINGS.md`, "Row scaling of
+  force and torque"). One field simulation, 14 rows, checks the stretch between 12 rows and locked. So of the
+  ten columns of the main panel four are field simulations (five once the 14-row result replaces its column);
+  "a field simulation behind every column" no longer holds and must not be written. See "L2".
+* **The alignment torque at its converged value (Ivan, 2026-12-11, before L2 was launched).** The linear fits
+  are field simulations at res 60. Forces and lever-arm torques are converged there to a few percent; the
+  alignment torque of the dimers is not: design 1 at 45 deg gives 122 pN nm at res 60, 187 at res 72, 186 at
+  res 80. From L2 on the linear-pol runs keep the res 60 forces and lever-arm torques and take the alignment
+  coefficient TZ_C times 1.52 (`row_model.with_alignment`; label part `_al80`; recorded in each run's metadata).
+  For d1 this is its own res 80 field result. For every other row count it assumes the factor of d1; no field
+  simulation has tested that. The d1 column of L1 is run again with it (L3) and L3 replaces it in the figure. The
+  columns of d5, d2 and d6 stay as they are: the correction moves their loop radius by at most 1 %.
+* **Base force of the circular scan (Ivan, 2026-12-11).** From C1 on the scan uses the force of design 1 under
+  circular polarization from the field simulation (2.51 pN at 30 uW, 3 deg off the body axis), not the chosen
+  1.135 pN. Only the torque is varied. At d1's own radius, 11.58 um, the torque is the fitted one: that column is
+  the real particle. See "C1".
 * **The 1500 s map** (77 points, `squares_phase_diagram*.png`) becomes a consistency check, not a figure of the
   article. b10-b13 become the second results part (what the dense state is).
 
@@ -60,7 +83,7 @@ results (earlier onset, elongated domains, currents through the interface) are t
 |---|---|
 | Box | Periodic, 4x the light-field area (side 709 um = 71 sides; N = 503-3016 at phi 0.1-0.6) |
 | Start | Random positions and headings |
-| Length | The same path for every run: 7245 um = 725 sides (3000 s at the circular speed 2.415 um/s; T = path / mean speed for a design, rounded to 100 s) |
+| Length | The same path for every run: 7245 um = 725 sides (3000 s at 2.415 um/s, the speed of the old chosen force; T = path / mean speed of the design or of the base force, rounded to 100 s: 900-7400 s in L1, 1700-4400 s in L2, 900 s in L3, 1400 s in C1) |
 | Seeds | 0 and 1 at every point |
 | Grid | phi 0.1, 0.2, 0.3, 0.4, 0.5, 0.6 against the radius columns of each panel |
 | Contacts, time step | Standard stiffness, dt 0.4 ms |
@@ -68,15 +91,34 @@ results (earlier onset, elongated domains, currents through the interface) are t
 | Drift flag | Dip falls by more than 0.1 from the fifth to the last sixth, or E_pot rises by more than 20 % from the third to the fourth quarter |
 
 This is the L1 protocol; nothing in it is new. **Until C1 and L2 exist: no further single batches, no new
-measures, no new cuts.**
+measures, no new cuts.** One exception, decided by Ivan on 2026-12-11 after a trial on the existing runs: sigma_E,
+the order parameter of the group's papers, is part of the standard analysis (see "Figures").
 
 ### Order of the work
 
 1. **Freeze** (this section). Done 2026-12-11.
-2. **C1: the circular map on the regular grid.** Set up 2026-12-11 as `GRIDS["C1"]`, see "C1" below. Ivan
-   launches it on the remote PC.
-3. **L2: the linear-pol columns that are missing** (rows 6, 10, 11, 13, 14, 15; 72 runs, stage 1 of the L series in
-   0b). Needs the MEEP fits of these rows (stage 0 in 0b, by Ivan). Status of the fits: open question.
+2. **Runs that can start now, linear pol first** (order changed 2026-12-11; Ivan launches on the remote PC):
+   * **L3: the d1 column again with the converged alignment torque** (12 runs of 900 s, about 1 h). First,
+     because it is short and shows at once whether the phase separation of d1 found in L1 depends on the locking
+     torque. Set up as `GRIDS["L3"]`, see "L3" below.
+   * **L1c: the extension rule (step 4) applied to L1.** (Since the switch of the alignment torque this continues
+     the res 60 column, which L3 replaces in the figure; it is kept as the comparison at twice the path and can be
+     left out.) Five d1 runs carry the drift flag: phi 0.4 (both seeds),
+     phi 0.5 (both seeds; seed 0 by the energy part of the flag, +37 %, its dip is steady), phi 0.6 (seed 0). Each
+     is continued for the same path again (900 s). Set up as `GRIDS["L1c"]`, folder `results/collective_L1c`; needs
+     `results/collective_L1` on that PC. About 1 h: `setsid nohup ./run_queue.sh L1c 3 0,1 > /dev/null 2>&1 &`
+   * **L2: the six linear-pol columns that are missing** (rows 6, 10, 11, 13, 14, 15; 72 runs), with interpolated
+     coefficients and the converged alignment torque. Moved here from step 3 on 2026-12-11: it no longer waits
+     for field simulations. Set up as `GRIDS["L2"]`, see "L2" below. About 21 h on both GPUs.
+   * **C1: the circular map on the regular grid,** the reference of the linear panel: 6 of its 10 columns sit next
+     to linear-pol columns, and the straight column decides whether d1 separates early because of linear pol or
+     only because it moves straight. Set up as `GRIDS["C1"]`, see "C1" below. After L2 (linear pol first); about
+     20 h.
+   * All four in one go, about 43 h:
+     `setsid nohup sh -c './run_queue.sh L3 3 0,1; ./run_queue.sh L1c 3 0,1; ./run_queue.sh L2 3 0,1; ./run_queue.sh C1 3 0,1' > /dev/null 2>&1 &`
+3. **The 14-row field simulation** (by Ivan, on the cluster; three runs at res 60): the check of the interpolated
+   columns. Prepared in `meep_simulations/metaspinner` as design 10, see "L2". It does not hold up L2. Optional
+   fourth run: 45 deg at res 72, the test of the alignment factor on a partly filled design.
 4. **One extension rule.** A run with the drift flag gets one continuation to twice the path (`start="continue"`).
    The state is read from the continuation; the cell stays marked if it still drifts. No other extra runs.
 5. **Figures in the format of the papers**, from measures that exist (`validity_checks/L1.py`,
@@ -88,29 +130,168 @@ measures, no new cuts.**
    and one 16x random start per state as the size check. Decided after step 5, not before.
 7. **Afterwards, unchanged:** experiment track (light spot, wall; d1 and d2). Disks and triangles stay on hold.
 
+### L2: the six missing columns of the linear panel (set up 2026-12-11 in `GRIDS["L2"]`, not launched)
+
+72 runs: 6, 10, 11, 13, 14, 15 filled rows of 16 x phi 0.1-0.6 x seeds 0 and 1, at the frozen protocol (4x box,
+random start, the path of 7245 um). With L1 this is the grid of ten columns that 0b planned.
+
+| Rows | Loop radius | Period | Mean speed | kappa | T (same path) | Loop radius, kappa with the res 60 alignment torque |
+|---:|---:|---:|---:|---:|---:|---|
+| 6 | 5.8 um | 22.2 s | 1.65 um/s | 1.78 | 4400 s | 5.8 um, 1.79 |
+| 10 | 9.9 um | 22.2 s | 2.81 um/s | 1.77 | 2600 s | 9.8 um, 1.79 |
+| 11 | 12.0 um | 24.2 s | 3.11 um/s | 1.76 | 2300 s | 11.9 um, 1.79 |
+| 13 | 20.5 um | 34.6 s | 3.71 um/s | 1.68 | 2000 s | 20.0 um, 1.77 |
+| 14 | 32.2 um | 50.4 s | 4.01 um/s | 1.54 | 1800 s | 30.4 um, 1.71 |
+| 15 | 101.8 um | 151 s | 4.23 um/s | 1.13 | 1700 s | 66.9 um, 1.44 |
+
+(Table and grid changed on 2026-12-11 before any run: first set up with the res 60 alignment torque, last column.)
+
+**Where the forces come from.** Not from field simulations. Each coefficient is interpolated over the fill
+fraction f = rows / 16 as a f + b f (1 - f), fitted to the four field-simulated designs d5, d2, d6, d1 (res 60,
+30 uW): `row_model.coefficients`, drive `rows`, provenance class `interpolated_design`
+(`real_design_used: false`), the same as b14. On top of that the alignment coefficient TZ_C is multiplied by
+1.52, the ratio of d1's res 80 and res 60 field results (`align=80`, label part `_al80`, block
+`alignment_correction` in the metadata; `force_provenance`: "scaled with the factor of design 1", not tested for
+these designs). So these columns rest on two estimates: the interpolation over the rows and the factor. Decided by Ivan on 2026-12-11 after the test of this scaling
+(`validity_checks/row_scaling.py`): a design left out of the fit is predicted to 3-8 % in the loop radius, to
+2-15 % in the mean speed (only the clock) and to about 0.2 in kappa. The grid reads `row_model.DESIGN_ROWS`: no
+design may be added there before L2 is analysed, or the same labels would mean other coefficients.
+
+**Limits known before the runs.**
+* The fitted columns have kappa 1.62, 1.82, 1.92 (4, 8, 12 rows); the interpolated ones 1.71-1.79 (1.44 at 15
+  rows). Whether the collective state depends on kappa at fixed loop radius is not known; the last row of the
+  readings tests it.
+* 13, 14 and 15 rows lie in the one stretch without a field result (12 rows: loops of 14 um; 16 rows: locked).
+* The alignment factor is measured on d1 only. It matters where the loop is close to locking: at 15 rows the loop
+  radius is 102 um with it and 67 um without, at 14 rows 32 against 30 um, up to 13 rows the difference is at most
+  2 %. The 15-row column is therefore "between 14 rows and locked", with its radius known only as 67-102 um.
+* L1's columns of d5, d2, d6 keep the res 60 alignment torque (loop radius within 1 % of the corrected value,
+  kappa within 0.07). They are not run again.
+* b14 holds five of these points (13 rows at phi 0.5, 0.6; 14 rows at phi 0.4, 0.5, 0.6; seed 0, same start) to
+  3000 s, 1.6 times the path. They are run again here for the uniform grid and are the longer view of those cells.
+
+Order (`lin_grid(..., by_seed=True)`): all of seed 0 first, then seed 1, each from long to short runs, in snake
+order for 6 workers. Every worker gets one run of each row count per seed (29 600 simulated seconds each).
+
+Cost, from the times measured on L1 (see "C1"): 177 600 simulated seconds, **about 21 h on both GPUs**, the seed
+0 map after about 10 h. Disk: about 4.4 GB.
+
+Launch on the remote PC, after the commit that holds `GRIDS["L2"]` is there (note the commit here afterwards):
+
+    setsid nohup ./run_queue.sh L2 3 0,1 > /dev/null 2>&1 &
+
+Readings, written before the runs. Reference values: L1 (d5 no pairs; d2 pairs at phi 0.1-0.3; d6 pairs at phi
+0.1 only; d1 two densities at phi 0.5-0.6, seeds differ at 0.4) and b14.
+
+| Points | Result | Reading |
+|---|---|---|
+| 6 rows, phi 0.1-0.3 | Stopped and head-on fractions as d2 | The pairs begin between 4 and 6 rows (4.7-5.8 um) |
+| | As d5 (no pairs) | The pairs begin between 6 and 8 rows (5.8-7.4 um) |
+| | Between the two, both seeds | A crossover on the low side of P, drawn as one |
+| 10, 11 rows, phi 0.1-0.3 | Pairs at fewer phi than at 8 rows, at more than at 12 | The upper border of P falls in steps from phi 0.3 (8 rows) to 0.1 (12 rows) |
+| | As 8 rows at both, or as 12 rows at both | The border of P jumps between two columns; it is drawn at that cell edge |
+| 13, 14, 15 rows, phi 0.4-0.6 | Dip in the last sixth <= 0.5 without the drift flag, both seeds | Two densities: S begins at this column |
+| | Dip falls and rises again, or the drift flag (b14: 0.22 -> 0.57 at 14 rows, phi 0.5) | Domains that form and break up, as b14: not S. One continuation by the extension rule; the cell is named from it |
+| | 15 rows as d1 (the L3 column), 14 rows as d6 | The border of S lies between 14 and 15 rows; its position in loop radius is known only as 32 to 67-102 um |
+| | 13 rows already as d1 at phi 0.5-0.6 | S reaches further down than the circular map at the same radius: compare with C1 at 20 um |
+| Every measure along the rows at fixed phi | The fitted columns (4, 8, 12 rows) lie on the trend of their interpolated neighbours, within the seed scatter | The interpolation does not show in the collective measures |
+| | The fitted columns lie off that trend on the same side at several phi (a sawtooth) | The collective state reacts to what the interpolation gets wrong (kappa, speed along the loop): the columns near a border need field simulations |
+
+**The check: one field simulation at 14 rows (design 10).** Prepared on this PC in `meep_simulations/metaspinner`
+(new files, nothing run on the cluster, nothing committed there): `particles/gds_file_creation_design10.py`,
+`cases/metavehicle_design10_top14rows.gds` (140 dimers, rows from y = -3.3 to +4.5 um, as designs 5 and 6 with
+the top rows filled), `cases/metavehicle_10x10_design10.json`, `jobs/metavehicle_design10_rows14.sh` (linear pol at
+0, 45, 90 deg, res 60: the settings of designs 5 and 6, which took 5-10 h per run). Once the three result folders
+are in `meep_simulations/cluster_simulations`, `python validity_checks/row_scaling.py` prints the field result
+against the interpolation, both at res 60 so that it tests the interpolation alone, and one of these readings
+(thresholds are my proposal):
+
+| Loop radius of the field result (interpolated: 30.4 um) | Reading |
+|---|---|
+| Within 10 % (27.3-33.4 um) | The interpolated columns stand |
+| Further off, but nearer to its own column than to a neighbour (24.7-45.1 um) | Rerun the 14-row column with the field result; refit the row model with five designs; rerun 13 and 15 rows if their loop radius moves by more than 10 % |
+| Beyond that, or locked | The interpolation is not usable between 12 and 16 rows: 13 and 15 rows need field simulations before they enter the diagram |
+
+In every case the 14-row column of the figure is then the field-simulated one.
+
+Optional fourth run, `jobs/metavehicle_design10_rows14_res72.sh`: 14 rows at 45 deg and res 72 (about 11-22 h,
+the large-memory partition). With the three res 60 runs it gives the alignment coefficient of 14 rows at res 72;
+the script compares its ratio to res 60 with the 1.52 of d1. One run fixes the ratio only to about +-0.16,
+because the lever-arm part is taken from res 60; enough to tell 1.5 from 1.0. Readings in the script: the factor
+holds; nearer to no correction (then 14 and 15 rows are run again); another factor (then 15 rows).
+
+### L3: the 16-row column with the converged alignment torque (set up 2026-12-11 in `GRIDS["L3"]`, not launched)
+
+12 runs: d1 x phi 0.1-0.6 x seeds 0 and 1, the frozen protocol, 900 s, exactly as the d1 column of L1 except for
+one number: TZ_C = 1116 pN nm instead of 733 (30 uW), the res 80 field result of d1 itself. The locking torque at
+45 deg is then 558 instead of 367 pN nm. Forces as in L1 (res 60; they differ from res 72 and 80 by less than
+1 %). Provenance class `fitted_design`, alignment "field simulation of this design". Same seeds and starts as
+L1, so each run has its res 60 twin. About 1 h on both GPUs.
+
+    setsid nohup ./run_queue.sh L3 3 0,1 > /dev/null 2>&1 &
+
+Readings, written before the runs. Reference: the d1 column of L1 (fluid at phi 0.1-0.3, seeds differ at 0.4,
+two densities at 0.5-0.6; five runs with the drift flag).
+
+| L3 against its L1 twin | Result | Reading |
+|---|---|---|
+| State at each phi, both seeds | The same at every phi; dip and interaction energy differ by no more than the two seeds do | The state of the locked design does not depend on the locking torque between 367 and 558 pN nm. The resolution of the alignment torque is harmless for this column |
+| | Two densities start at another phi, or the dip at phi 0.4-0.6 differs by more than the seeds do | The state depends on the locking torque. The d1 column is only as good as the alignment torque: the res of the field simulation must be stated with it, and a scan of the locking torque (stage 6 of 0b) becomes part of the article |
+| Lane order, local polar order | Higher than in L1 at the same phi | Stronger locking orders the headings: a measure to show for the locked end |
+| Drift flag | On runs of L3 | One continuation each by the extension rule (as L1c for L1) |
+
+L3 is the d1 column of the figure in either case; L1's d1 column becomes the comparison.
+
+
 ### C1: the circular map at the frozen protocol (set up 2026-12-11 in `GRIDS["C1"]`, not launched)
 
-108 runs: R_T 5, 7.5, 10, 15, 20, 30, 40, 80 um and straight (R_T / side 0.5, 0.75, 1, 1.5, 2, 3, 4, 8, infinite)
-x phi 0.1-0.6 x seeds 0 and 1, 4x box, random start, 3000 s. The columns at 5, 7.5, 15, 20, 30 um and straight sit
-next to the linear-pol columns of 4, 8, 12, 13, 14 and 16 rows (4.7, 7.4, 14.2, 20, 30 um, locked). The straight
+120 runs: R_T 5, 7.5, 10, 11.58, 15, 20, 30, 40, 80 um and straight (R_T / side 0.5 to 8, infinite) x phi 0.1-0.6
+x seeds 0 and 1, 4x box, random start, 1400 s. (Until 2026-12-11: 108 runs of 3000 s with the chosen force;
+changed before any run.)
+
+**Base force.** Design 1 (16 rows) under right-circular polarization, field simulation
+`metavehicle_10x10_res72_design1_circular-right` of 2026-11-07: at 30 uW F_x = 2.508 pN, F_y = 0.132 pN (2.51 pN,
+3.0 deg off the body axis), speed 5.34 um/s, torque -3690 pN nm (clockwise), R_T = 11.58 um. Numbers in
+`sweep_collective.CIRC_BASES`, recorded in each run's metadata. Power and resolution were confirmed by Ivan on
+2026-12-11. The extra column at 11.58 um is my addition; it was put to him the same day and he raised no
+objection, which is not the same as a decision. Every column has this force; the torque is
+-F gamma_r / (gamma_t R_T), from -8550 pN nm at 5 um to -534 pN nm at 80 um, and zero for the straight column. At
+11.58 um it is the fitted torque, so that column is d1 as simulated (`force_provenance`: class `fitted_design`;
+the other columns `tunable_radius`, force fitted, torque chosen). T = 1400 s gives the path 7481 um, 3 % above
+the 7245 um of the protocol because T is rounded to 100 s (L1's d1: 1.5 % below).
+
+**What the new force changes and what not.** Without noise the size of the force only sets the clock: the states
+depend on R_T / side, phi and the direction of the force in the body. So the map is expected to equal one made
+with 1.135 pN at equal path; this is a statement to test, see the 14 points below. What is new physically: the
+3 deg sideways component, and contacts that are softer relative to the push (overlap per push F / k = 100 nm =
+1.0 % of the side; 0.45 % with the old force; 1.5 % for d1 in L1; stiffness and time step are those of the
+protocol). What it gains: the scan is "d1 with its torque varied" instead of an unlabelled early value, one
+column is a real particle under both polarizations, and the runs are 2.1 times shorter. The columns at 5, 7.5, 15, 20, 30 um and straight sit
+next to the linear-pol columns of 4, 8, 12, 13, 14 and 16 rows (4.7, 7.4, 14.2, 20.5, 32 um, locked). The straight
 column is the reference d1 needs (L1: d1 separates at lower phi than any circular point; without a straight
 column this cannot be called an effect of linear pol).
 
 Order (`circ_grid`): all of seed 0 first, then seed 1, each from high to low phi, in snake order for 6 workers.
-Every worker gets 9 runs of each seed and 3 of each phi.
+Every worker gets 10 runs of each seed.
 
-Cost, estimated from the rate of b10, b11, b14 (about 3.7 s of wall time per simulated second and worker, 3
-workers per GPU; not measured below N = 2011): about 3.1 h per run, 333 worker-hours, **about 55 h on both GPUs**.
-The seed 0 map is complete after about 28 h. Disk: about 12 GB of trajectories, scaled from the 270 MB of a
-7400 s L1 run.
+Cost, **corrected 2026-12-11 with the times measured on L1:** L1 (163 200 simulated seconds, the same phi values,
+6 workers on both GPUs) took 19.3 h, 105 worker-hours; a run costs 0.2-4.0 s of wall time per simulated second,
+rising with phi, 2.3 on average. C1 has 168 000 simulated seconds: **about 20 h on both GPUs**, the seed 0 map
+after about 10 h. (The first estimate here, 29 h, used 3.7 s per simulated second for every run, the rate of the
+dense runs of b10, b11, b14.) Disk: about 4 GB of trajectories (L1: 4.0 GB).
 
 Launch on the remote PC, after the commit that holds `GRIDS["C1"]` is there (note the commit here afterwards):
 
     setsid nohup ./run_queue.sh C1 3 0,1 > /dev/null 2>&1 &
 
-14 of the 108 runs repeat points that exist as 4x random starts of 3000 s (b10, b11, b13: phi 0.5 at 20, 30, 40,
-80 um and straight; phi 0.4 at 40, 80 um and straight; phi 0.6 at 15, 20, 40, 80 um; seed 1 at phi 0.5, 20 and
-40 um). They are run again so that the whole map comes from one commit; the old runs are the check in the table.
+If that commit also holds `analysis.py` with `STRUCT_VERSION = 3`, the analysis at the end of the queue writes
+sigma_E for C1. If C1 was launched from an older commit, nothing is lost: `python analysis.py --structure
+results/collective_C1 12` adds it afterwards from the trajectories (seconds per run, CPU).
+
+14 of the 120 points exist as 4x random starts of 3000 s with the old chosen force (b10, b11, b13: phi 0.5 at 20,
+30, 40, 80 um and straight; phi 0.4 at 40, 80 um and straight; phi 0.6 at 15, 20, 40, 80 um; seed 1 at phi 0.5, 20
+and 40 um). Box, start and path are the same; the force is 2.2 times larger, the run 2.1 times shorter, and the
+push has the 3 deg sideways part. These 14 pairs are the test that the force only sets the clock.
 
 Readings, written before the runs. Values known so far are from the 3000 s runs in `COLLECTIVE_FINDINGS.md`
 ("New state rule", b13).
@@ -121,10 +302,12 @@ Readings, written before the runs. Values known so far are from the 3000 s runs 
 | | Runs without the drift flag lie inside 0.45-0.75 | No jump at this path length: the border of S is a crossover and is drawn and named as one |
 | Stopped fraction against R_T at phi 0.1-0.3 | Changes by 0.2 or more between neighbouring columns, both seeds (so far: 0.05 at 5 um, 0.49 at 7.5 um, phi 0.1) | The border of P sits at that cell edge |
 | | Changes by less between all neighbouring columns | Crossover on that side of P: drawn as one, with the old numbers 0.25 / 0.3 only as a label |
-| Interaction energy per particle along the same cuts | Rises sharply at the cell edge where the dip falls | The energy map and the two densities give one border, as in the papers |
+| sigma_E (standard deviation of the interaction energy per particle, the papers' order parameter; `analysis.py --structure`) along the same cuts | Rises sharply at the cell edge where the dip falls (so far, 17 runs of b10, b11, b13: 6.5-16.6 with two densities, 2.9-7.4 without) | The energy map and the two densities give one border, as in the papers. Its size inside S is not read: it grows with box and time |
 | | Rises well before the dip falls (expected at phi 0.6, R_T 10-20 um, from b13) | The cells between are dense without two densities: labelled finite domains, no line by a cut |
-| The 14 repeated points | 12 or more on the same side of the dip band as the old run | The new map and the b10-b13 tests fit together |
-| | Fewer | The scatter between runs is larger than the gap at those cells: third seed there before any border is drawn |
+| The 14 points that exist with the old force | 12 or more on the same side of the dip band as the old run | The force only sets the clock, as assumed; the new map and the b10-b13 tests fit together, and the older chosen-force results can be quoted at equal path |
+| | Fewer | Either the scatter between runs is larger than the gap at those cells (third seed there before any border is drawn), or the force matters. To tell: the softer contacts are the first suspect (one of these points again with 2.2 times the stiffness and a 2.2 times shorter time step), then the sideways part of the push |
+| Column 11.58 um (d1 under circular pol, force and torque from the field simulation) against d1 under linear pol (L1: fluid at phi 0.1-0.3, S or fluid at 0.4, S at 0.5-0.6) | Another state at the same phi | Switching the polarization switches the collective state of the same real particle: the statement the article needs, with simulated force and torque on both sides |
+| | The same state | For d1 the polarization changes the motion of one particle but not the collective state at that phi; reported per phi |
 | Seeds 0 and 1 at one cell | Different states | Border cell: both symbols are shown. A third seed only if the border cannot be placed otherwise |
 | Any run | Drift flag | Continuation to twice the path (step 4). Expected: phi 0.4 at 40, 80 um and straight (b11: straight separates after about 4000 s), phi 0.6 at 20 um |
 | Straight column against 80 um | Two densities from a lower phi | Circling still suppresses phase separation at R_T 80 um |
@@ -136,13 +319,17 @@ Readings, written before the runs. Values known so far are from the 3000 s runs 
 Expected from the existing runs: S at phi 0.5-0.6 for R_T >= 30 um; P at 7.5 um for phi 0.1-0.3 and at 10-15 um
 for phi 0.1; fluid elsewhere, with dense finite domains at phi 0.6, R_T 10-20 um.
 
-Limits: 4x box only (size check in step 6); two seeds; 6 x 9 cells, so a border is located to one cell; the path
+Limits: 4x box only (size check in step 6); two seeds; 6 x 10 cells, so a border is located to one cell; the path
 is about a tenth of the papers' in particle sizes, so every border holds for this path length and is reported so.
+Only the 11.58 um column has a field simulation behind its torque; whether a real design can reach R_T of 20 um
+and more under circular pol is an open question (below).
 
 ### Figures
 
-1. **State diagram, two panels with the same axes:** (a) circular pol, R_T / side on a log axis with the straight
-   column last; (b) linear pol, loop radius / side with the rows on the top axis and the locked column last.
+1. **State diagram, linear pol as the main panel and the circular map as its reference, same axes** (weight
+   changed 2026-12-11, see "What changes"): linear pol, loop radius / side with the rows on the top axis and the
+   locked column last; circular pol, R_T / side on a log axis with the straight column last and the real designs
+   marked on the axis (d1 at 11.58 um is a column of its own).
    y: phi. One tile per cell coloured by one order parameter, one symbol per cell and seed for the state, borders
    along the cell edges, one snapshot per state coloured by heading. Look of `lin_state_diagram.py`.
 2. **Order-parameter maps and cuts** (as Fig. 2 of the Commun. Phys. paper): per panel the maps of the
@@ -151,16 +338,60 @@ is about a tenth of the papers' in particle sizes, so every border holds for thi
 3. **Snapshot table of the whole grid** with the borders (as Fig. 1 of the Commun. Phys. paper), supplement.
 4. **The dense state:** phase separated, finite domains, depends on the start (b10-b13).
 
-Colour of figure 1: decided once, after C1 and L2, between the interaction energy per particle (the papers'
-order parameter; for linear pol in units of the design's own mean squared push, the E_self of L1) and z (touching
-neighbours, no unit of force). Criterion: the map that shows the borders found from the cuts in both panels. Not
+Colour of figure 1: decided once, after C1 and L2, between the interaction energy per particle (the papers' order
+parameter, see the next paragraph for its two forms; for linear pol in units of the design's own mean squared
+push) and z (touching neighbours, no unit of force). On the existing runs both split the L1 runs with two densities
+from the rest; the energy has the wider range, z saturates near 4 (trial of 2026-12-11).
+
+**sigma_E in the standard analysis (decided 2026-12-11).** Tried on L1, b10, b11, b13 with
+`validity_checks/sigma_E.py` (`COLLECTIVE_FINDINGS.md`, "Trial of sigma_E"): usable as the colour of the maps; on
+circular pol as good as E_pot and E_contact, not better; on linear pol only in units of the mean squared push; it
+does not see pairs; inside the separated region it grows with box and time. `analysis.analyze_structure` (cache
+version 3) now writes `sigma_E` [F^2 / 2k], `F_rms` (push at the headings the particles take, 1 for circular pol)
+and `sigma_E_push` = sigma_E / F_rms^2, the one for the linear panel; per frame in `structure.npz`. It is the
+candidate for the colour of figure 1 in place of our own E_contact (energy per contact, in none of the papers).
+E_pot, E_contact and z stay in the table; the drift flag keeps E_pot.
+
+**Mean or standard deviation: correction of the same day, after Ivan's question on the ellipsoid paper.** The
+advice "sigma_E, because it is the group's order parameter" was too narrow. The group uses the interaction energy
+per particle in two forms: its mean E_int / (eps N) in the ellipsoid paper (Commun. Phys. 7, 238; anisotropic
+particles, the template of this plan), its standard deviation sigma_E in Bickmann 2022 and the PRL (spheres). We
+have had the mean as `E_pot` since 2026-12-07; in our runs the two agree (sigma_E = 1.1-2.1 E_pot, rank correlation
+0.98; split of the L1 runs and correlation with the dip the same within the scatter). So: the colour candidate
+is the interaction energy per particle; first choice its mean in push units (E_pot / F_rms^2, both in the table),
+because that is the form of the paper with the closer particle type; sigma_E_push is kept as the check and is
+shown if the two maps differ anywhere. Nothing is undone: both come from the same pass of the analysis. The version change means: every batch a figure script reads must
+be analysed once more (`python analysis.py --structure results/collective_<batch> 12`; no new runs), on each PC
+that draws figures. Done on this PC on 2026-12-11 for b1-b14 and L1 (351 runs, 29 min, no old value changed;
+`COLLECTIVE_FINDINGS.md`, "sigma_E in the standard analysis"). An earlier note here named the b11 runs for the trial; L1 was used first, because E_contact
+failed there. Criterion: the map that shows the borders found from the cuts in both panels. Not
 changed afterwards.
 
 ### Open questions (asked 2026-12-11)
 
-* Status of the MEEP fits of rows 6, 10, 11, 13, 14, 15. Without them the linear panel has four columns.
+* MEEP fits of rows 6, 10, 11, 13, 14, 15: **answered by Ivan on 2026-12-11.** Not six field simulations: L2 runs
+  with interpolated coefficients, and one field simulation at 14 rows checks them (section 0, "L2").
+* Resolution of the alignment torque: **decided by Ivan on 2026-12-11** (section 0, "The alignment torque at its
+  converged value"). Found the same day in Ivan's note `meep_simulations/metaspinner/force_fit_model_findings.md`
+  (2026-11-10) and the res 80 run of 2026-11-11: the alignment torque of d1 is 122 pN nm at res 60, 187 at res
+  72, 186 at res 80; forces within 1 %. L2 was first set up with the res 60 value; Ivan asked why, and it was
+  switched before any run. Still open: the factor 1.52 is measured on d1 only (optional res 72 run of 14 rows,
+  "L2"); and a clean version, every row design at res 72, would need 11 more field simulations.
+* Which turning radii can real designs reach under circular pol? Field results found on this PC
+  (`meep_simulations/cluster_simulations`, res 60 or 72): d4 3.4 um, d2 5.2 um, design 9 6.0 um, d1 11.4-11.6 um;
+  none above, none for d5 and d6. If the rows of L2 are also simulated under circular pol, both panels could show
+  the same real designs.
+* Resolution, **answered by Ivan on 2026-12-11: the base of C1 stays the res 72 result of d1 at 30 uW.** The linear
+  fits of L1 are res 60. For d1 under circular pol the two resolutions differ by 0.4 % in the force and 2.4 % in
+  the torque (R_T 11.36 against 11.58 um), far below the seed scatter of any measure. To be stated in the methods;
+  whether all designs are redone at one resolution for the final figures is left for the writing stage. This
+  answer covers circular pol only; for linear pol see the previous point.
 * Does the supervisor accept borders by trend and visual inspection, as in these papers, or does he want a
   numerical criterion?
+* Spinodal, checked 2026-12-11 against Bickmann 2022 (`COLLECTIVE_FINDINGS.md`, "Reading of Bickmann et al.
+  2022"): the formula cannot be applied to our runs (it would need R_T > 573 um; valid for omega / D_R up to about
+  1, ours 58-933; spheres without contact torque). Only the straight limit gives a number to show: lower spinodal
+  density 0.40, for disks. Still to ask the supervisor whether a theory line is expected at all:
 * Is a comparison with an analytical spinodal expected? By the notes in `COLLECTIVE_FINDINGS.md` ("Limits of the
   new rule") the theory of Bickmann et al. does not cover our regime (omega / D_R 58-930).
 
@@ -535,7 +766,8 @@ Since the force only sets the time scale, every run has the same **path length**
 
 **Stages.**
 
-0. **MEEP fits of rows 6, 10, 11, 13, 14, 15** (by the user), at 30 uW, three polarization angles (0, 45, 90 deg)
+0. (**Replaced on 2026-12-11:** the six rows are run with interpolated coefficients, and only 14 rows get a field
+   simulation; section 0, "L2". The original text follows.) **MEEP fits of rows 6, 10, 11, 13, 14, 15** (by the user), at 30 uW, three polarization angles (0, 45, 90 deg)
    give the A, B, C of FX, FY and TZ; stored as the existing fits (`results/publication_trajectories/*_linear_30uW`,
    `force.fitted_coefficients`). Then `row_model` gets these as measured designs, and a table per row count: loop
    radius, period, mean speed, kappa, single-particle heading order. 13-15 rows matter most: near the locking point
@@ -547,7 +779,7 @@ Since the force only sets the time scale, every run has the same **path length**
    * 60 points, 120 runs. Path length 7245 um (725 sides; the "2173 sides" written here until 2026-12-11 were in
      units of side / 3) = a 3000 s circular run at 2.415 um/s;
      T = path / mean speed, rounded to 100 s.
-   * **L1 = the four fitted designs now** (48 runs, below); **L2 = the six MEEP rows** (72 runs) when stage 0 is done.
+   * **L1 = the four fitted designs now** (48 runs, below); **L2 = the six other rows** (72 runs; interpolated coefficients since 2026-12-11, section 0, "L2").
      Stages 4-6 get the next L numbers.
 2. **Measures**, per run over the second half: stopped, head-on, E_contact, E_pot, L_c, largest cluster, two-peak
    test (3 and 5 l); for linear pol: global and local polar order against shuffled headings, nematic order, lane order

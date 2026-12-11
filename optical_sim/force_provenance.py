@@ -96,24 +96,41 @@ def describe_run(meta):
                   "tau2_pN_nm": round(float(meta["tau2_Nm"]) * 1e21, 1), "kappa": round(float(meta["kappa"]), 3)}
         rows = {"value": meta.get("rows"), "of": 16,
                 "realizable": "Yes: the same unit cell with another number of filled rows (stated 2026-12-08)."}
+        ac = meta.get("alignment_correction")
+        if ac:      # TZ_C at a higher resolution than the res 60 fit (row_model.with_alignment)
+            own = bool(ac["measured_for_this_design"])
+            align = {"origin": "field_simulation_of_this_design" if own else "scaled_with_the_factor_of_design_1",
+                     "resolution": ac["resolution"], "factor_on_TZ_C": round(float(ac["factor"]), 4),
+                     "TZ_pN_nm_res60": ac["TZ_pN_nm_res60"], "runs": ac["runs"],
+                     "tested_for_this_design": own}
+            align_note = (f" The alignment coefficient TZ_C is the res {ac['resolution']} value "
+                          + ("of this design" if own else
+                             f"estimated with the factor {float(ac['factor']):.2f} measured on design 1, which no "
+                             "field simulation has tested for this design")
+                          + "; forces and lever-arm torques are res 60.")
+        else:
+            align = {"origin": "as_fitted", "resolution": 60,
+                     "note": "Not converged at res 60: design 1 has 1.52 times this value at res 72 and 80."}
+            align_note = ""
         if drive == "fitted_linear":
             block.update({"class": "fitted_design", "validity": "fitted_design",
                           "depends_on_custom_alignment_torque": False,
                           "force": {"origin": "fitted_design", "design": design, "source": meta["design_source"],
                                     **coeffs},
-                          "torque": {"origin": "fitted_design", "design": design},
+                          "torque": {"origin": "fitted_design", "design": design, "alignment": align},
                           "parameters": {"rows": rows}, "nearest_design": None,
                           "summary": f"Force and torque are the fitted linear-polarization values of design "
-                                     f"{design} at 30 uW."})
+                                     f"{design} at 30 uW." + align_note})
             return block
         block.update({"class": "interpolated_design", "validity": "interpolated",
                       "real_design_used": False, "depends_on_custom_alignment_torque": False,
                       "force": {"origin": "interpolated_from_fitted_designs", "source": meta["coefficient_source"],
                                 **coeffs},
-                      "torque": {"origin": "interpolated_from_fitted_designs"},
+                      "torque": {"origin": "interpolated_from_fitted_designs", "alignment": align},
                       "parameters": {"rows": rows}, "nearest_design": None,
                       "summary": f"{meta['rows']} of 16 filled rows: force and torque interpolated from the fitted "
-                                 f"designs with 4, 8, 12 and 16 rows (row_model.py), not a field simulation."})
+                                 f"designs with 4, 8, 12 and 16 rows (row_model.py), not a field simulation."
+                                 + align_note})
         return block
 
     if design:
@@ -130,8 +147,15 @@ def describe_run(meta):
                                  f"of design {design} at 30 uW."})
         return block
 
-    block["force"] = {"origin": "chosen_reference_value", "value_pN": round(force_pN, 4),
-                      "depends_on_angle": False, "note": REFERENCE_FORCE_NOTE}
+    base = meta.get("base_design")                # circular-pol scan on the fitted force of a design (from C1 on)
+    if base:
+        block["force"] = {"origin": "fitted_design", "design": base, "polarization": "circular",
+                          "value_pN": round(force_pN, 4), "depends_on_angle": False,
+                          "F_body_pN": [round(float(f) * 1e12, 4) for f in meta["F_body_N"]],
+                          "source": meta["base_source"]}
+    else:
+        block["force"] = {"origin": "chosen_reference_value", "value_pN": round(force_pN, 4),
+                          "depends_on_angle": False, "note": REFERENCE_FORCE_NOTE}
 
     if drive == "circle":
         rt = float(meta["R_T_m"]) * 1e6
@@ -145,6 +169,25 @@ def describe_run(meta):
                                           "Limit of the radius scan: no fitted design has zero torque."}}
         block["nearest_design"] = _nearest_radius(rt) if finite else None
         block["depends_on_custom_alignment_torque"] = False
+        if base and meta.get("torque_fitted"):
+            block["torque"] = {"origin": "fitted_design", "design": base,
+                               "value_pN_nm": round(float(meta["tau_Nm"]) * 1e21, 1),
+                               "source": meta["base_source"]}
+            block.update({"real_design_used": True})
+        if base and kind == "square":
+            what = f"Force of design {base} under circular polarization at 30 uW (field simulation)"
+            if meta.get("torque_fitted"):
+                block.update({"class": "fitted_design", "validity": "fitted_design",
+                              "summary": f"Force and torque are the circular-polarization values of design {base} "
+                                         f"at 30 uW (field simulation)."})
+            elif finite:
+                block.update({"class": "tunable_radius", "validity": "realizable",
+                              "summary": what + "; the torque is chosen to set the turning radius, "
+                                                "not that of a fitted design."})
+            else:
+                block.update({"class": "limit_case", "validity": "limit_case",
+                              "summary": what + "; no torque: limiting case, no fitted design provides it."})
+            return block
         if kind != "square":
             block.update({"class": "shape_assumption", "validity": "conditional",
                           "summary": "Conditional: assumes this shape has the same force and torque "

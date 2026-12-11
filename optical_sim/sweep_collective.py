@@ -42,9 +42,12 @@ output folder is skipped, so a grid can be restarted after a crash.
     python sweep_collective.py --grid b13          # squares: where phase separation ends in the dense region (16x slabs)
     python sweep_collective.py --grid b14          # squares, linear pol: 13 and 14 of 16 rows (interpolated), d6 control
     python sweep_collective.py --grid L1           # squares, linear pol: state diagram, stage 1 (d5, d2, d6, d1 x 6 phi x 2 seeds)
-    python sweep_collective.py --grid C1           # squares, circular pol: state diagram at the L1 protocol (9 R_T x 6 phi x 2 seeds)
+    python sweep_collective.py --grid L2           # squares, linear pol: state diagram, stage 2 (rows 6, 10, 11, 13, 14, 15, interpolated)
+    python sweep_collective.py --grid L3           # squares, linear pol: the d1 column of L1 with the alignment torque at res 80
+    python sweep_collective.py --grid C1           # squares, circular pol: state diagram at the L1 protocol (10 R_T x 6 phi x 2 seeds)
     python sweep_collective.py --grid a2           # squares, linear pol: fitted d1, d2, d5, d6 at 4 phi
     python sweep_collective.py --grid lin --dry   # list the runs only
+    python sweep_collective.py --grid L1c          # the five drifting d1 runs of L1, continued for the same path
 
 ``--worker i/n`` runs every n-th point starting at i, so that n processes can share a grid.
 Give each process its share of the GPU memory with XLA_PYTHON_CLIENT_MEM_FRACTION.
@@ -76,6 +79,23 @@ F = 1.135e-12                    # propulsion force [N] -> v = 2.4 um/s
 G = DEFAULT_RESISTANCE_BODY
 GAMMA_T, GAMMA_R = float(G[0, 0]), float(G[2, 2])
 V0 = F / GAMMA_T
+
+# Base of the circular-pol scan from C1 on (Ivan, 2026-12-11): the force of a real design instead of the chosen
+# F above. d1 = design 1 (16 rows) under right-circular polarization, field simulation
+# meep_simulations/cluster_simulations/metavehicle_10x10_res72_design1_circular-right/summary.json, stored at 10 uW;
+# the runs use 30 uW (POWER) as every fitted design. Only the torque is varied to set R_T; at the design's own R_T
+# (11.58 um) the torque is the fitted one, so that column is the real particle. b1-b13 keep F along the body x axis.
+POWER = 3.0
+CIRC_BASES = {"d1": {"run_id": "metavehicle_10x10_res72_design1_circular-right", "timestamp": "2026-11-07T14:57:52",
+                     "resolution": 72, "polarization": "circular-right", "Fx_pN": 0.8360047738487902,
+                     "Fy_pN": 0.04389804439412391, "Tauz_pNnm": -1230.0097118835447}}
+
+
+def circ_base(name):
+    """-> (fx, fy [N], tau [N m], R_T [m]) of a base design of the circular-pol scan at 30 uW."""
+    b = CIRC_BASES[name]
+    fx, fy, tau = POWER * b["Fx_pN"] * 1e-12, POWER * b["Fy_pN"] * 1e-12, POWER * b["Tauz_pNnm"] * 1e-21
+    return fx, fy, tau, float(np.hypot(fx, fy)) * GAMMA_R / (GAMMA_T * abs(tau))
 TAU_COLL = F * S.SIDE / 2        # collision torque scale [N m], for Lambda
 HEADING = "tip"                  # triangles only
 
@@ -90,15 +110,17 @@ TARGET_FRAMES = 300
 
 # --- grids -------------------------------------------------------------------
 def circle(kind, phi, rt_um, seed=SEED, area=1, T=T_TOTAL, start="random", stiff=1,
-           dt=DT, source=None):
-    """area: box area in units of the light-field area (4 -> twice the side).
+           dt=DT, source=None, base=None):
+    """base: None = the chosen force F along the body x axis (b1-b13); a key of CIRC_BASES = the fitted
+    circular-pol force of that design at 30 uW, with the torque set by rt_um (the fitted torque at its own R_T).
+    area: box area in units of the light-field area (4 -> twice the side).
     T: simulated time [s]; only labelled when it differs from T_TOTAL.
     start: "random" (uniform), "slab" (dense slab, squares only; dense_start.py) or "continue"
     (last frame of an earlier run; source = (folder, prefix, label) of that run).
     stiff: contact stiffness in units of spheropolygon.K_CONTACT; dt: time step [s]."""
     rt = "inf" if np.isinf(rt_um) else f"{rt_um:g}"
     phi_s = f"{phi:.2f}" if round(phi, 2) == phi else f"{phi:.3f}"   # 0.175 stays 0.175
-    label = f"{kind}_phi{phi_s}_RT{rt}" + (f"_s{seed}" if seed != SEED else "") \
+    label = f"{kind}_phi{phi_s}_RT{rt}" + (f"_F{base}" if base else "") + (f"_s{seed}" if seed != SEED else "") \
         + (f"_A{area:g}" if area != 1 else "") + (f"_T{T:g}" if T != T_TOTAL else "") \
         + ("_slab" if start == "slab" else "") + ("_cont" if start == "continue" else "") \
         + (f"_k{stiff:g}" if stiff != 1 else "") + (f"_dt{dt * 1e3:g}ms" if dt != DT else "")
@@ -106,7 +128,7 @@ def circle(kind, phi, rt_um, seed=SEED, area=1, T=T_TOTAL, start="random", stiff
         raise ValueError("start='continue' needs source, and only it")
     return {"kind": kind, "phi": phi, "drive": "circle", "R_T_um": rt_um, "seed": seed,
             "area": area, "T": T, "start": start, "stiff": stiff, "dt": dt, "label": label,
-            **({"source": source} if source else {})}
+            **({"source": source} if source else {}), **({"base": base} if base else {})}
 
 
 def linear(phi, lam, kappa, kind="square"):
@@ -129,16 +151,29 @@ def _tail(seed, area, T):
         + (f"_T{T:g}" if T != T_TOTAL else "")
 
 
-def fitted_linear(phi, design, kind="square", seed=SEED, area=1, T=T_TOTAL):
-    """Static linear polarization along x with the fitted coefficients of a design (30 uW)."""
+def fitted_linear(phi, design, kind="square", seed=SEED, area=1, T=T_TOTAL, start="random", source=None,
+                  align=None):
+    """Static linear polarization along x with the fitted coefficients of a design (30 uW).
+    start="continue": from the last frame of an earlier run, source = (folder, prefix, label) as in ``circle``;
+    T is then the added time.
+    align: None = the res 60 fit as it is; a resolution (80) = the alignment coefficient TZ_C at that resolution
+    (``row_model.with_alignment``), label part ``_al80``."""
+    if (start == "continue") != (source is not None):
+        raise ValueError("start='continue' needs source, and only it")
     return {"kind": kind, "phi": phi, "drive": "fitted_linear", "design": design, "seed": seed,
-            "area": area, "T": T, "label": f"{kind}_phi{phi:.2f}_{design}_lin" + _tail(seed, area, T)}
+            "area": area, "T": T, "start": start, **({"source": source} if source else {}),
+            **({"align": align} if align else {}),
+            "label": f"{kind}_phi{phi:.2f}_{design}_lin" + (f"_al{align}" if align else "") + _tail(seed, area, T)
+                     + ("_cont" if start == "continue" else "")}
 
 
-def rows(phi, n_rows, kind="square", seed=SEED, area=1, T=T_TOTAL):
-    """Static linear polarization along x, ``n_rows`` filled rows of 16, coefficients from row_model."""
+def rows(phi, n_rows, kind="square", seed=SEED, area=1, T=T_TOTAL, align=None):
+    """Static linear polarization along x, ``n_rows`` filled rows of 16, coefficients from row_model.
+    align: as in ``fitted_linear``."""
     return {"kind": kind, "phi": phi, "drive": "rows", "rows": n_rows, "seed": seed, "area": area,
-            "T": T, "label": f"{kind}_phi{phi:.2f}_rows{n_rows}_lin" + _tail(seed, area, T)}
+            "T": T, **({"align": align} if align else {}),
+            "label": f"{kind}_phi{phi:.2f}_rows{n_rows}_lin" + (f"_al{align}" if align else "")
+                     + _tail(seed, area, T)}
 
 
 # fitted circular-polarization runs at 30 uW of the designs
@@ -347,49 +382,103 @@ LIN_PHIS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
 LIN_PATH_M = SLAB_T * V0
 
 
-def path_T(design):
+def path_T(design, align=None):
     """Run length [s] that gives the path LIN_PATH_M at the design's mean speed (locked designs: the speed along
-    the locked heading, theta = 0)."""
-    FX, FY, TZ = row_model.fitted(design)
+    the locked heading, theta = 0). ``design``: a fitted design ("d5") or a number of filled rows (interpolated).
+    align: as in ``fitted_linear``."""
+    FX, FY, TZ = row_model.fitted(design) if isinstance(design, str) else row_model.coefficients(design)
+    if align:
+        TZ = row_model.with_alignment(TZ, align)
     lp = row_model.loop(FX, FY, TZ)
     v = lp["v_mean_m_s"] if lp["loop"] else float(np.hypot(FX[0], FY[0])) * 1e-12 / GAMMA_T
     return float(max(100.0, round(LIN_PATH_M / v / 100.0) * 100.0))
 
 
-def lin_grid(designs, phis=LIN_PHIS, seeds=(0, 1), n_workers=6):
+def lin_grid(designs, phis=LIN_PHIS, seeds=(0, 1), n_workers=6, by_seed=False, align=None):
     """Points of the linear-pol map in snake order for ``--worker i/n_workers`` striding: sorted by cost (T, then
     phi), cut into blocks of n_workers, every second block reversed. A 4x run costs about 3.7 s of wall time per
     simulated second at N = 2000-3000 (b10, b11, b14), almost independent of N, so T sets the cost; plain sorting
-    gave two workers both seeds of every long run (makespan 37 h for L1 on 6 workers, snake order 28 h)."""
-    pts = sorted((fitted_linear(p, d, seed=s, area=4, T=path_T(d)) for d in designs for p in phis for s in seeds),
-                 key=lambda q: (-q["T"], -q["phi"]))
+    gave two workers both seeds of every long run (makespan 37 h for L1 on 6 workers, snake order 28 h).
+    Measured on L1 (2026-12-11): 0.2-4.0 s per simulated second, rising with phi, 2.3 on average; 19.3 h in all.
+
+    ``designs``: fitted designs ("d5") and / or numbers of filled rows (interpolated, ``rows``).
+    by_seed: all runs of the first seed before the next, so that a complete one-seed map exists after half the
+    time (as ``circ_grid``); with len(phis) == n_workers every worker still gets one run of each T per seed.
+    align: as in ``fitted_linear``, for every point."""
+    def point(d, p, s):
+        if isinstance(d, str):
+            return fitted_linear(p, d, seed=s, area=4, T=path_T(d, align), align=align)
+        return rows(p, d, seed=s, area=4, T=path_T(d, align), align=align)
+    pts = sorted((point(d, p, s) for d in designs for p in phis for s in seeds),
+                 key=lambda q: (seeds.index(q["seed"]) if by_seed else 0, -q["T"], -q["phi"]))
     return [q for k in range(0, len(pts), n_workers)
             for q in (pts[k:k + n_workers] if (k // n_workers) % 2 == 0 else pts[k:k + n_workers][::-1])]
 
 
 # L1 (2026-12-10): first stage of the linear-pol state diagram (the "L" series, new numbering apart from b1-b14), the four fitted designs (d5, d2, d6, d1 = 4, 8, 12,
 # 16 rows; loop radius 4.7, 7.4, 14.2 um, locked) x phi 0.1-0.6 x seeds 0, 1: 48 runs. T = 7400, 3200, 2100, 900 s.
-# Rows 6, 10, 11, 13, 14, 15 follow (L2) once their MEEP fits exist. Readings in COLLECTIVE_PLAN.md before the runs.
+# Rows 6, 10, 11, 13, 14, 15 follow as L2 (below). Readings in COLLECTIVE_PLAN.md before the runs.
 GRIDS["L1"] = ("collective_L1", "L1", lin_grid(["d5", "d2", "d6", "d1"]))
 
+# Alignment torque (Ivan, 2026-12-11): the fits are res 60, where the alignment torque of the dimers is a third
+# below its converged value (row_model.ALIGN_RUNS). L2 and L3 use TZ_C at res 80 (label part "_al80"); forces and
+# lever-arm torques stay as fitted. L1, L1c and b14 are res 60 throughout.
+ALIGN = row_model.ALIGN_RES
+
+# L2 (2026-12-11): the six missing columns of the linear-pol state diagram, rows 6, 10, 11, 13, 14, 15 (loop
+# radius 5.8, 9.9, 12.0, 20.5, 32, 102 um) x phi 0.1-0.6 x seeds 0, 1 = 72 runs at the L1 protocol, T = path /
+# mean speed. The coefficients are interpolated by row_model from the four field-simulated designs (res 60), with
+# TZ_C at res 80; they are not field simulations: decided by Ivan on 2026-12-11 after the test in
+# validity_checks/row_scaling.py (loop radius of a left-out design predicted to 1-8 %). One field simulation at
+# 14 rows is the check. The grid reads row_model.DESIGN_ROWS and ALIGN_RUNS: do not change them while L2 runs or
+# before it is analysed, the same labels would mean other coefficients. Readings in COLLECTIVE_PLAN.md.
+L2_ROWS = [6, 10, 11, 13, 14, 15]
+GRIDS["L2"] = ("collective_L2", "L2", lin_grid(L2_ROWS, by_seed=True, align=ALIGN))
+
+# L3 (2026-12-11): the 16-row column (d1) of L1 again with its alignment torque at res 80: TZ_C = 1116 instead
+# of 733 pN nm, the field result of d1 itself, so the locking torque is 558 instead of 367 pN nm. phi 0.1-0.6 x
+# seeds 0, 1 = 12 runs of 900 s. Against L1's d1 column it shows whether the state of the locked design depends
+# on the locking torque; it replaces that column in the figure. Readings in COLLECTIVE_PLAN.md before the runs.
+GRIDS["L3"] = ("collective_L3", "L3", lin_grid(["d1"], by_seed=True, align=ALIGN))
+
 # C1 (2026-12-11): the circular-pol map at the same protocol as L1 (the "C" series; COLLECTIVE_PLAN.md section 0):
-# regular grid, 4x box, random start, 3000 s = the path LIN_PATH_M, seeds 0 and 1. The 1500 s map (b5-b9) was too
-# short in the dense region and had one seed, mixed boxes and an irregular grid. R_T = inf is the straight column,
-# the reference for the locked design d1. 9 x 6 x 2 = 108 runs. Readings in COLLECTIVE_PLAN.md before the runs.
-C_RTS = [5.0, 7.5, 10.0, 15.0, 20.0, 30.0, 40.0, 80.0, np.inf]
+# regular grid, 4x box, random start, the path LIN_PATH_M, seeds 0 and 1. The 1500 s map (b5-b9) was too short in
+# the dense region and had one seed, mixed boxes and an irregular grid. R_T = inf is the straight column, the
+# reference for the locked design d1. Base force (changed 2026-12-11, before any C1 run): design 1 under circular
+# pol at 30 uW (CIRC_BASES), 2.51 pN = 5.34 um/s, so T = 1400 s for the path; the column at 11.58 um is the real
+# design (fitted torque). 10 x 6 x 2 = 120 runs. Readings in COLLECTIVE_PLAN.md before the runs.
+C_BASE = "d1"
+C_RTS = [5.0, 7.5, 10.0, 11.58, 15.0, 20.0, 30.0, 40.0, 80.0, np.inf]
 
 
-def circ_grid(rts=C_RTS, phis=LIN_PHIS, seeds=(0, 1), n_workers=6):
+def circ_T(base):
+    """Run length [s] that gives the path LIN_PATH_M at the speed of a base design, rounded to 100 s as ``path_T``."""
+    fx, fy, _, _ = circ_base(base)
+    return float(max(100.0, round(LIN_PATH_M / (float(np.hypot(fx, fy)) / GAMMA_T) / 100.0) * 100.0))
+
+
+def circ_grid(rts=C_RTS, phis=LIN_PHIS, seeds=(0, 1), n_workers=6, base=C_BASE):
     """Points of the circular-pol map for ``--worker i/n_workers`` striding: all of the first seed, then the
     next (a complete one-seed map after half the time), each from high to low phi, in snake order as ``lin_grid``.
     Every run has the same T, so every worker gets the same number of runs of each seed."""
-    pts = [circle("square", p, rt, seed=s, area=4, T=SLAB_T)
+    pts = [circle("square", p, rt, seed=s, area=4, T=circ_T(base), base=base)
            for s in seeds for p in sorted(phis, reverse=True) for rt in rts]
     return [q for k in range(0, len(pts), n_workers)
             for q in (pts[k:k + n_workers] if (k // n_workers) % 2 == 0 else pts[k:k + n_workers][::-1])]
 
 
 GRIDS["C1"] = ("collective_C1", "C1", circ_grid())
+
+# L1c (2026-12-11): the extension rule of COLLECTIVE_PLAN.md section 0 applied to L1. The five L1 runs with the
+# drift flag (dip falls by more than 0.1 from the fifth to the last sixth, or E_pot rises by more than 20 % from the
+# third to the fourth quarter), all d1, are continued from their last frame for the same path again (900 s).
+# Needs results/collective_L1 on the machine that runs it.
+L1C_POINTS = [(0.4, 0), (0.4, 1), (0.5, 0), (0.5, 1), (0.6, 0)]          # (phi, seed)
+GRIDS["L1c"] = ("collective_L1c", "L1c",
+                [fitted_linear(p, "d1", seed=s, area=4, T=path_T("d1"), start="continue",
+                               source=("collective_L1", "L1",
+                                       f"square_phi{p:.2f}_d1_lin" + _tail(s, 4, path_T("d1"))))
+                 for p, s in L1C_POINTS])
 
 # A2 of COLLECTIVE_PLAN.md: the fitted linear-polarization designs themselves, 1x box, 1500 s.
 GRIDS["a2"] = ("collective_a2", "a2",
@@ -424,6 +513,16 @@ def drive_of(pt):
             FX, FY, TZ = row_model.fitted(pt["design"])
             src = {"design": pt["design"], "rows": row_model.DESIGN_ROWS.get(pt["design"]),
                    "design_source": str(row_model.design_source(pt["design"]).relative_to(RESULTS_DIR.parent))}
+        if pt.get("align"):   # alignment coefficient at a higher resolution than the fit (row_model.ALIGN_RUNS)
+            res = pt["align"]
+            src["alignment_correction"] = {
+                "resolution": res, "factor": row_model.align_factor(res), "applied_to": "TZ_pN_nm[2] (C)",
+                "TZ_pN_nm_res60": [float(x) for x in TZ],
+                "basis": f"tau_z of design 1 at a polarization angle of 45 deg, linear pol, 10 uW: the field "
+                         f"simulation at res {res} over the one at res 60",
+                "runs": {str(r): row_model.ALIGN_RUNS[r] for r in (60, res)},
+                "measured_for_this_design": pt.get("design") == "d1"}
+            TZ = row_model.with_alignment(TZ, res)
         lp = row_model.loop(FX, FY, TZ)
         n = int(round(pt.get("T", T_TOTAL) / 1.0))
         meta = {**src, "FX_pN": [float(x) for x in FX], "FY_pN": [float(x) for x in FY],
@@ -437,6 +536,20 @@ def drive_of(pt):
             meta.update({"R_T_m": np.inf, "F_N": float(np.hypot(FX[0], FY[0])) * 1e-12})
         return (make_active_optical_drive(list(FX), list(FY), list(TZ), phi_pol=0.0, power=1),
                 np.ones(n), 1.0, meta)
+
+    if pt["drive"] == "circle" and pt.get("base"):
+        rt = pt["R_T_um"]
+        fx, fy, tau_fit, rt_fit = circ_base(pt["base"])
+        force = float(np.hypot(fx, fy))
+        own = abs(rt * 1e-6 - rt_fit) < 1e-8          # the design's own radius (the label rounds it to 0.01 um)
+        tau = tau_fit if own else 0.0 if np.isinf(rt) else float(np.sign(tau_fit)) * force * GAMMA_R / (GAMMA_T * rt * 1e-6)
+        n = int(round(pt.get("T", T_TOTAL) / 1.0))
+        return (make_drive(F_body=(fx, fy), tau=tau), np.ones(n), 1.0,
+                {"R_T_m": rt_fit if own else rt * 1e-6, "tau_Nm": tau, "F_N": force, "F_body_N": [fx, fy],
+                 "base_design": pt["base"], "torque_fitted": bool(own),
+                 "base_source": {**CIRC_BASES[pt["base"]], "power_uW": 10 * POWER,
+                                 "file": f"meep_simulations/cluster_simulations/{CIRC_BASES[pt['base']]['run_id']}"
+                                         "/summary.json"}})
 
     if pt["drive"] == "circle":
         rt = pt["R_T_um"]
