@@ -103,18 +103,21 @@ def contacts(x, th, box, core, r, tol):
     return pairs[gap < 2 * r + tol]
 
 
-def pair_energy(x, th, box, core, r, k):
+def particle_energy(x, th, box, core, r, k):
     """Contact energy of one frame as the model defines it (``spheropolygon.make_interaction``):
     1/2 k max(0, 2 r - d)^2 summed over vertex(i)-edge(j) and vertex(j)-edge(i) of every pair, a
-    disk-disk pair counted once. -> (total energy [J], number of pairs with energy > 0)."""
+    disk-disk pair counted once. Every particle gets half the energy of each of its pairs (the weighted
+    degree of the contact graph of Bickmann et al., J. Chem. Phys. 156, 194904 (2022)).
+    -> (energy per particle [J] (N,), number of pairs with energy > 0)."""
     x = np.asarray(x, float)
     th = np.asarray(th, float)
+    n = len(th)
     reach = np.linalg.norm(core, axis=1).max() + r
     xw = np.mod(x, box)
     xw[xw >= box] = 0.0
     pairs = cKDTree(xw, boxsize=box).query_pairs(2 * reach, output_type="ndarray")
     if len(pairs) == 0:
-        return 0.0, 0
+        return np.zeros(n), 0
     i, j = pairs.T
     d = xw[j] - xw[i]
     d -= box * np.round(d / box)
@@ -125,7 +128,29 @@ def pair_energy(x, th, box, core, r, k):
     e = 0.5 * k * (np.maximum(2 * r - gap, 0.0) ** 2).sum(1)
     if len(core) == 1:                      # both directions see the same vertex-vertex term
         e *= 0.5
-    return float(e.sum()), int((e > 0).sum())
+    return 0.5 * (np.bincount(i, e, n) + np.bincount(j, e, n)), int((e > 0).sum())
+
+
+def pair_energy(x, th, box, core, r, k):
+    """-> (total contact energy of one frame [J], number of pairs with energy > 0); see ``particle_energy``."""
+    e, n_loaded = particle_energy(x, th, box, core, r, k)
+    return float(e.sum()), n_loaded
+
+
+def push_rms(meta, TH):
+    """sqrt(<|F(theta)|^2>) / F_N over the headings TH (frames, N): the push at the headings the particles
+    take. 1 for a push of constant size (circular pol); for linear pol the force of
+    ``active_optical.active_force_torque_body`` from FX_pN, FY_pN, phi_pol of the metadata."""
+    if meta.get("FX_pN") is None:
+        return 1.0
+    FX, FY, phi_pol = meta["FX_pN"], meta["FY_pN"], float(meta.get("phi_pol") or 0.0)
+    acc = 0.0
+    for th in TH:                           # frame by frame: no (frames, N) temporaries
+        c, sn = np.cos(phi_pol - th, dtype=float), np.sin(phi_pol - th, dtype=float)
+        fx = FX[0] * c * c + FX[1] * sn * sn + FX[2] * sn * c
+        fy = FY[0] * c * c + FY[1] * sn * sn + FY[2] * sn * c
+        acc += float((fx * fx + fy * fy).sum())
+    return float(np.sqrt(acc / TH.size) * 1e-12 / float(meta["F_N"]))
 
 
 def clusters(n, pairs):
@@ -273,7 +298,9 @@ def analyze(run_dir, t_from=0.5, stride_s=5.0, window=50.0, tol=0.02e-6, verbose
     rt = meta.get("R_T_m")
     turn = np.unwrap(TH, axis=0)
     omega = float(np.mean(turn[-1] - turn[t_late]) / ((T - 1 - t_late) * dt_s))
-    w_set = None if rt is None else v0 / float(rt)
+    # set rate with the sense of the torque (clockwise for the fitted circular designs), so that the ratio is
+    # positive for either sense (2026-12-11; caches written before hold a negative ratio for clockwise runs: b3)
+    w_set = None if rt is None else float(np.sign(float(meta.get("tau_Nm") or 1.0))) * v0 / float(rt)
     summary.update({"run": run_dir.name, "kind": meta["kind"], "phi": meta.get("phi"),
                     "N": N, "R_T_um": None if rt is None else float(rt) * 1e6,
                     "boundary": meta.get("boundary"),
@@ -334,9 +361,10 @@ def summarize_dir(batch_dir, workers=1, **kw):
 
 
 # --------------------------------------------------------------------------
-# structure: finite clusters vs phase separation (2026-11-25/26), contact energy and L_c (2026-12-07)
+# structure: finite clusters vs phase separation (2026-11-25/26), contact energy and L_c (2026-12-07),
+# sigma_E (2026-12-11)
 # --------------------------------------------------------------------------
-STRUCT_VERSION = 2
+STRUCT_VERSION = 3
 BIG_CLUSTER = 50                 # particles; "big" cluster for the cluster count
 PHI_BINS = np.linspace(0.0, 1.2, 61)
 
@@ -424,6 +452,17 @@ def analyze_structure(run_dir, t_from=0.5, stride_s=25.0, sk_stride_s=75.0, tol=
                        pressure inside dense domains. Box-independent in the fluid; in dense
                        domains it grows with the box and with time
     ``z_loaded``       loaded contacts per particle
+    ``sigma_E``        standard deviation of the contact energy per particle [E0]: every particle gets half the
+                       energy of each of its contacts, the values of all particles and of the sampled frames of
+                       the second half are pooled. The order parameter of Bickmann et al., J. Chem. Phys. 156,
+                       194904 (2022), and Bröker et al., Phys. Rev. Lett. 131, 168203 (2023); its mean is
+                       ``E_pot``. In phase-separated runs it grows with the domain and with time
+                       (COLLECTIVE_FINDINGS.md, "Trial of sigma_E"). Per sampled frame in ``structure.npz``
+    ``F_rms``          sqrt(<|F(theta)|^2>) / F_N at the headings the particles take, all frames of the second
+                       half (``push_rms``): 1 for circular pol, design dependent for linear pol
+    ``sigma_E_push``   sigma_E / F_rms^2: sigma_E in units of the mean squared push / (2 k). Equal to sigma_E
+                       for circular pol; the one to compare between linear-pol designs, which push with
+                       different strength
     """
     run_dir = Path(run_dir)
     run = load_run(run_dir)
@@ -439,16 +478,19 @@ def analyze_structure(run_dir, t_from=0.5, stride_s=25.0, sk_stride_s=75.0, tol=
     E0 = float(meta["F_N"]) ** 2 / (2 * k_spring)
 
     t, cmax, c1, c2, nbig, hist = [], [], [], [], [], np.zeros(len(PHI_BINS) - 1)
-    epot, e_late, n_late = [], [], []
+    epot, sig_t, e_late, n_late, ep_late = [], [], [], [], []
     for f in range(0, T, stride):
         sz = np.sort(np.bincount(clusters(N, contacts(X[f], TH[f], box, core, r, tol))))[::-1]
-        e, n_loaded = pair_energy(X[f], TH[f], box, core, r, k_spring)
+        ep, n_loaded = particle_energy(X[f], TH[f], box, core, r, k_spring)
+        e = float(ep.sum())
         t.append(f * dt_s)
         cmax.append(int(sz[0]))
         epot.append(e / (N * E0))
+        sig_t.append(float(ep.std()) / E0)
         if f >= late:
             e_late.append(e)
             n_late.append(n_loaded)
+            ep_late.append(ep)
             c1.append(sz[0])
             c2.append(sz[1] if len(sz) > 1 else 0)
             nbig.append(int((sz >= BIG_CLUSTER).sum()))
@@ -476,6 +518,8 @@ def analyze_structure(run_dir, t_from=0.5, stride_s=25.0, sk_stride_s=75.0, tol=
     q = np.array_split(cmax, 4)
     centres = 0.5 * (PHI_BINS[1:] + PHI_BINS[:-1])
     rt = meta.get("R_T_m")
+    sigma_E = float(np.concatenate(ep_late).std()) / E0
+    f_rms = push_rms(meta, TH[late:])
     summary = {
         "run": run_dir.name, "batch": run_dir.parent.name, "kind": meta["kind"],
         "drive_kind": meta.get("drive_kind") or "circle", "design": meta.get("design"),
@@ -494,11 +538,13 @@ def analyze_structure(run_dir, t_from=0.5, stride_s=25.0, sk_stride_s=75.0, tol=
         "E_pot": float(np.mean(e_late)) / (N * E0),
         "E_contact": float(np.sum(e_late)) / max(int(np.sum(n_late)), 1) / E0,
         "z_loaded": 2 * float(np.mean(n_late)) / N,
+        "sigma_E": sigma_E, "F_rms": f_rms, "sigma_E_push": sigma_E / f_rms ** 2,
         **{f"E_pot_q{i + 1}": float(v.mean()) for i, v in enumerate(np.array_split(np.asarray(epot), 4))},
         "version": STRUCT_VERSION,
     }
     series = {"t": np.asarray(t), "cl_max_abs": cmax, "phi_bins": PHI_BINS, "phi_hist": hist,
-              "k": k_b, "S_k": s_b, "E_pot": np.asarray(epot), "t_sk": np.asarray(t_sk),
+              "k": k_b, "S_k": s_b, "E_pot": np.asarray(epot), "sigma_E": np.asarray(sig_t),
+              "t_sk": np.asarray(t_sk),
               "L_c": np.asarray(lc_t)}
     return summary, series
 
@@ -506,7 +552,8 @@ def analyze_structure(run_dir, t_from=0.5, stride_s=25.0, sk_stride_s=75.0, tol=
 STRUCT_KEYS = ["batch", "kind", "drive_kind", "design", "phi", "R_T_um", "seed", "area_factor",
                "N", "box_l", "cl1", "cl2", "cl1_frac", "cl1_cl2", "n_big", "cl1_q1", "cl1_q2",
                "cl1_q3", "cl1_q4", "dense_frac", "ell_peak", "S_peak", "S_kmin", "L_c", "L_c_box",
-               "L_c_q1", "L_c_q4", "E_pot", "E_contact", "z_loaded", "E_pot_q1", "E_pot_q4", "run"]
+               "L_c_q1", "L_c_q4", "E_pot", "E_contact", "z_loaded", "E_pot_q1", "E_pot_q4", "sigma_E", "F_rms",
+               "sigma_E_push", "run"]
 
 
 def _structure_and_cache(d):
